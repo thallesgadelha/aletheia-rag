@@ -10,8 +10,8 @@ with citations, and only from documents the user is allowed to read.**
 That is the product: surface knowledge buried in internal docs, and prove every answer by pointing
 back to its source.
 
-**Status:** 🚧 Week 0 — product framing, evaluation design and project foundation.
-See the [roadmap](#roadmap).
+**Status:** ✅ Week 0 — product brief, ADRs, foundation and a 124-item golden set.
+🚧 Next: week 1 (multi-tenant schema and ingestion). See the [roadmap](#roadmap).
 
 ---
 
@@ -89,6 +89,8 @@ make golden-set              # validate evaluations/golden_set.jsonl
 
 The evaluation set is built **before** the retrieval code — see
 [docs/evaluation/golden-set-guidelines.md](docs/evaluation/golden-set-guidelines.md).
+The current set has 124 questions across 7 departments, including multi-hop, unanswerable and
+access-denied cases: [docs/evaluation/golden-set-v1.md](docs/evaluation/golden-set-v1.md).
 Results live in [BENCHMARKS.md](BENCHMARKS.md); none are reported until they are measured.
 
 ## Roadmap

@@ -41,5 +41,5 @@ check: lint types test ## Everything CI runs on every push
 corpus: ## Fetch the pinned evaluation corpus into data/
 	uv run python scripts/fetch_corpus.py
 
-golden-set: ## Validate the golden set and show coverage
-	uv run python scripts/validate_golden_set.py
+golden-set: ## Validate the golden set (strict) and check sources against the corpus
+	uv run python scripts/validate_golden_set.py --strict --check-sources
