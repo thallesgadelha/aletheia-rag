@@ -23,7 +23,8 @@ FROM python:3.12-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
-RUN groupadd --system app && useradd --system --gid app --home /app app
+RUN groupadd --system app && useradd --system --gid app --home /app app \
+    && mkdir -p /var/lib/aletheia/blobs && chown -R app:app /var/lib/aletheia
 WORKDIR /app
 COPY --from=builder --chown=app:app /app /app
 USER app

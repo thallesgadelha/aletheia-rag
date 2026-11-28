@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down deps migrate dev lint fmt types test test-integration check corpus golden-set
+.PHONY: help up down deps migrate dev worker lint fmt types test test-integration check corpus golden-set ingest-corpus
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ migrate: ## Apply database migrations from the host
 
 dev: ## API with auto-reload on the host
 	uv run uvicorn aletheia.main:create_app --factory --reload --port 8000
+
+worker: ## Ingestion worker on the host
+	uv run python -m aletheia.worker
 
 lint: ## Ruff lint + format check
 	uv run ruff check .
@@ -40,6 +43,9 @@ check: lint types test ## Everything CI runs on every push
 
 corpus: ## Fetch the pinned evaluation corpus into data/
 	uv run python scripts/fetch_corpus.py
+
+ingest-corpus: ## Load the evaluation corpus into the "acme" demo tenant (idempotent)
+	uv run python scripts/ingest_corpus.py
 
 golden-set: ## Validate the golden set (strict) and check sources against the corpus
 	uv run python scripts/validate_golden_set.py --strict --check-sources

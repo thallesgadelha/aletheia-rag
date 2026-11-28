@@ -5,6 +5,7 @@ x-app-env: &app-env
   ALETHEIA_DATABASE_URL: postgresql+asyncpg://aletheia:aletheia@postgres:5432/aletheia
   ALETHEIA_REDIS_URL: redis://redis:6379/0
   ALETHEIA_RABBITMQ_URL: amqp://aletheia:aletheia@rabbitmq:5672/
+  ALETHEIA_STORAGE_DIR: /var/lib/aletheia/blobs
 
 services:
   postgres:
@@ -56,10 +57,23 @@ services:
     build: .
     environment: *app-env
     ports: ["${API_PORT:-8000}:8000"]
+    volumes: [blobs:/var/lib/aletheia/blobs]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  worker:
+    build: .
+    command: ["python", "-m", "aletheia.worker"]
+    environment: *app-env
+    volumes: [blobs:/var/lib/aletheia/blobs]
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
 volumes:
   postgres-data:
+  blobs:

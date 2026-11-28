@@ -70,6 +70,8 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run alembic upgrade head
+      - name: Models and migrations agree
+        run: uv run alembic check
       - run: uv run alembic downgrade base && uv run alembic upgrade head
       - run: uv run pytest -m integration
 

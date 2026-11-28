@@ -10,3 +10,5 @@ New ADRs are numbered sequentially and never rewritten — a later ADR supersede
 | [0003](0003-own-retrieval-layer.md) | Implement chunking, hybrid search and fusion in-house; LlamaIndex for parsing only | Accepted |
 | [0004](0004-postgres-as-single-store.md) | PostgreSQL + pgvector as the single store for documents, vectors and ACL | Accepted |
 | [0005](0005-python-tooling.md) | uv, ruff and strict mypy for the Python toolchain | Accepted |
+| [0006](0006-row-level-security.md) | Tenant isolation and document ACL with Postgres Row-Level Security | Accepted |
+| [0007](0007-ingestion-pipeline.md) | Two-phase, idempotent, queue-driven ingestion; direct parsing libraries | Accepted (amends 0003) |

@@ -4,16 +4,18 @@ import functools
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 
+import aio_pika
 from fastapi import FastAPI
 
 from aletheia import __version__
-from aletheia.api import health
+from aletheia.api import documents, health
 from aletheia.api.health import ReadinessCheck
 from aletheia.core.config import Settings, get_settings
 from aletheia.core.logging import configure_logging
 from aletheia.infra.cache import check_redis, create_redis
-from aletheia.infra.database import check_database, create_engine
-from aletheia.infra.messaging import check_rabbitmq
+from aletheia.infra.database import check_database, create_engine, create_sessionmaker
+from aletheia.infra.messaging import check_rabbitmq, declare_ingest_topology
+from aletheia.infra.storage import LocalBlobStore
 
 
 def create_app(
@@ -39,7 +41,12 @@ def create_app(
         engine = create_engine(settings)
         redis = create_redis(settings)
         app.state.engine = engine
+        app.state.sessionmaker = create_sessionmaker(engine)
         app.state.redis = redis
+        app.state.blob_store = LocalBlobStore(settings.storage_dir)
+        rabbit = await aio_pika.connect_robust(settings.rabbitmq_url.get_secret_value())
+        app.state.publisher_channel = await rabbit.channel(publisher_confirms=True)
+        await declare_ingest_topology(app.state.publisher_channel, settings.ingest_queue)
         app.state.readiness_checks = {
             "postgres": functools.partial(check_database, engine),
             "redis": functools.partial(check_redis, redis),
@@ -48,6 +55,7 @@ def create_app(
         try:
             yield
         finally:
+            await rabbit.close()
             await redis.aclose()
             await engine.dispose()
 
@@ -59,4 +67,5 @@ def create_app(
         lifespan=lifespan,
     )
     app.include_router(health.router)
+    app.include_router(documents.router)
     return app

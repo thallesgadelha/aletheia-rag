@@ -1,6 +1,7 @@
 """Application settings, loaded from environment variables prefixed with ``ALETHEIA_``."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr
@@ -26,6 +27,20 @@ class Settings(BaseSettings):
     rabbitmq_url: SecretStr = SecretStr("amqp://aletheia:aletheia@localhost:5672/")
 
     readiness_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
+
+    # Ingestion
+    storage_dir: Path = Path("data/blobs")
+    max_upload_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
+    ingest_queue: str = Field(default="aletheia.ingest", pattern=r"^[\w.-]+$")
+    worker_prefetch: int = Field(default=4, ge=1, le=64)
+    parse_timeout_seconds: float = Field(default=60.0, gt=0)
+    chunk_max_tokens: int = Field(default=256, ge=8)
+    chunk_overlap_tokens: int = Field(default=32, ge=0)
+
+    @property
+    def dev_auth_enabled(self) -> bool:
+        """Header-based identity, for local development and tests only (see SECURITY.md)."""
+        return self.env in ("local", "test")
 
 
 @lru_cache

@@ -11,7 +11,8 @@ That is the product: surface knowledge buried in internal docs, and prove every 
 back to its source.
 
 **Status:** ✅ Week 0 — product brief, ADRs, foundation and a 124-item golden set.
-🚧 Next: week 1 (multi-tenant schema and ingestion). See the [roadmap](#roadmap).
+✅ Week 1 — multi-tenant schema with Row-Level Security, idempotent ingestion pipeline, 3 chunking strategies.
+🚧 Next: week 2 (embeddings, hybrid retrieval, benchmark). See the [roadmap](#roadmap).
 
 ---
 
@@ -83,6 +84,14 @@ Evaluation corpus and golden set:
 ```bash
 make corpus                  # fetch the pinned GitLab Handbook subset into data/
 make golden-set              # validate evaluations/golden_set.jsonl
+make ingest-corpus           # load it into the "acme" demo tenant (idempotent; prints demo user ids)
+```
+
+Upload a document (dev auth headers; `make up` runs the API and the worker):
+
+```bash
+curl -F file=@policy.pdf -F acl=legal \
+  -H "X-Tenant-Id: $TENANT" -H "X-User-Id: $USER_ID" localhost:8000/v1/documents
 ```
 
 ## Evaluation

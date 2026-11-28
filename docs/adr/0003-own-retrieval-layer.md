@@ -1,6 +1,6 @@
 # ADR-0003: Implement the retrieval layer in-house; LlamaIndex for parsing only
 
-- **Status:** Accepted
+- **Status:** Accepted — parsing libraries amended by [ADR-0007](0007-ingestion-pipeline.md)
 - **Date:** 2026-11-28
 
 ## Context

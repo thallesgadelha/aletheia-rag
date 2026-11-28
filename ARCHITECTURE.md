@@ -6,9 +6,9 @@
 
 | Component | Responsibility | Status |
 |---|---|---|
-| **API** (FastAPI) | Upload, ask, admin and health endpoints; auth; streaming answers (SSE) | Health probes built |
-| **Ingestion workers** | Consume jobs from RabbitMQ: parse → dedupe (content hash) → chunk → embed → index | Week 1 |
-| **PostgreSQL + pgvector** | Tenants, users, groups, documents, chunks, embeddings, ACL; RLS for isolation | pgvector enabled (migration 0001) |
+| **API** (FastAPI) | Upload, ask, admin and health endpoints; auth; streaming answers (SSE) | Health, upload and document status built; dev auth only |
+| **Ingestion workers** | Consume jobs from RabbitMQ: parse → dedupe (content hash) → chunk → embed → index | Built up to chunking ([ADR-0007](docs/adr/0007-ingestion-pipeline.md)); embeddings in week 2 |
+| **PostgreSQL + pgvector** | Tenants, users, groups, documents, chunks, embeddings, ACL; RLS for isolation | Schema, roles and RLS built (migrations 0001–0003) |
 | **Retrieval** | Full-text + vector search, RRF fusion, reranking, ACL filter in SQL | Week 2 |
 | **Generation** | Prompt assembly, provider-agnostic LLM call, structured citations, refusal | Week 3 |
 | **Evaluation** | Golden set, retrieval metrics, Ragas, CI regression gate | Golden set tooling built |
