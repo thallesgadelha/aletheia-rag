@@ -1,0 +1,12 @@
+# Architecture Decision Records
+
+Short records of decisions that shape the system: context, decision, consequences.
+New ADRs are numbered sequentially and never rewritten — a later ADR supersedes an earlier one.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-v1-scope.md) | Scope v1 to uploads, ACL-aware hybrid retrieval and evaluation; connectors in v2 | Accepted |
+| [0002](0002-evaluation-corpus.md) | Use a pinned GitLab Handbook subset as the evaluation corpus | Accepted |
+| [0003](0003-own-retrieval-layer.md) | Implement chunking, hybrid search and fusion in-house; LlamaIndex for parsing only | Accepted |
+| [0004](0004-postgres-as-single-store.md) | PostgreSQL + pgvector as the single store for documents, vectors and ACL | Accepted |
+| [0005](0005-python-tooling.md) | uv, ruff and strict mypy for the Python toolchain | Accepted |

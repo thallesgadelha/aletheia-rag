@@ -1,0 +1,61 @@
+# Evaluation corpus: a pinned subset of the GitLab Handbook.
+# Fetched by `scripts/fetch_corpus.py` into data/corpus/<name>/ (gitignored, never redistributed).
+# Rationale: docs/adr/0002-evaluation-corpus.md
+
+[source]
+name = "gitlab-handbook"
+repository = "https://gitlab.com/gitlab-com/content-sites/handbook.git"
+commit = "3f489816f1fcde506cae1427b280d744ab382621" # main @ 2026-11-27
+root = "content/handbook"
+
+# Every handbook section is owned by exactly one access group.
+# "all-employees" is readable by everyone; any other group only by its members.
+# This mapping is what makes the permission-aware retrieval demo realistic.
+
+[[sections]]
+path = "company"
+group = "all-employees"
+
+[[sections]]
+path = "communication"
+group = "all-employees"
+
+[[sections]]
+path = "tools-and-tips"
+group = "all-employees"
+
+[[sections]]
+path = "people-policies"
+group = "all-employees"
+
+[[sections]]
+path = "engineering"
+group = "engineering"
+
+[[sections]]
+path = "security"
+group = "security"
+
+[[sections]]
+path = "people-group"
+group = "people"
+
+[[sections]]
+path = "total-rewards"
+group = "people"
+
+[[sections]]
+path = "hiring"
+group = "people"
+
+[[sections]]
+path = "legal"
+group = "legal"
+
+[[sections]]
+path = "finance"
+group = "finance"
+
+[[sections]]
+path = "sales"
+group = "sales"

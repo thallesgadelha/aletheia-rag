@@ -1,0 +1,110 @@
+# Aletheia
+
+> **Truth, grounded in your knowledge.**
+
+Aletheia is an enterprise knowledge platform: it ingests a company's documents, indexes them with
+hybrid (lexical + semantic) retrieval, and answers questions **only from what the documents say —
+with citations, and only from documents the user is allowed to read.**
+
+*Alétheia* is Greek for "truth", literally *un-concealment*: bringing to light what was hidden.
+That is the product: surface knowledge buried in internal docs, and prove every answer by pointing
+back to its source.
+
+**Status:** 🚧 Week 0 — product framing, evaluation design and project foundation.
+See the [roadmap](#roadmap).
+
+---
+
+## Why
+
+Knowledge workers lose hours searching wikis, drives and handbooks. Generic chatbots make it worse:
+they answer confidently without sources and ignore who is allowed to see what. Aletheia is built
+around three non-negotiables:
+
+1. **Grounded** — every claim cites the document and section it came from; no source, no answer.
+2. **Permission-aware** — access control is enforced inside retrieval, never as an afterthought.
+3. **Measured** — retrieval and answer quality are tracked against a versioned evaluation set,
+   and regressions fail CI.
+
+Full brief: [docs/product/problem-statement.md](docs/product/problem-statement.md).
+
+## Architecture (target)
+
+```mermaid
+flowchart LR
+    subgraph Sources
+        U[Uploads: PDF, DOCX, CSV, HTML]
+        GD[Google Drive · v2]
+        NO[Notion · v2]
+    end
+    U --> API[FastAPI]
+    API -- job --> MQ[(RabbitMQ)]
+    MQ --> W[Ingestion workers<br/>parse · dedupe · chunk · embed]
+    W --> PG[(PostgreSQL + pgvector<br/>chunks · ACL · RLS)]
+    Q[User question] --> API
+    API --> R[Hybrid retrieval<br/>FTS + vector · RRF · rerank]
+    R --> PG
+    R --> G[LLM generation<br/>citations · refusal]
+    G --> API
+    API --> FE[React UI]
+    API -.-> RC[(Redis · cache)]
+    API -.-> OBS[Tracing · tokens · cost]
+```
+
+Details and current state: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Stack
+
+Python 3.12 · FastAPI · PostgreSQL + pgvector · RabbitMQ · Redis · LlamaIndex (parsing only) ·
+Ragas · React · Docker · GitHub Actions.
+
+## Quickstart
+
+Requirements: Docker, [uv](https://docs.astral.sh/uv/).
+
+```bash
+cp .env.example .env
+make up          # postgres (pgvector), redis, rabbitmq, migrations, api
+curl localhost:8000/health/ready
+```
+
+Local development (API on the host, dependencies in Docker):
+
+```bash
+uv sync
+make deps        # only postgres, redis, rabbitmq
+make migrate
+make dev         # http://localhost:8000/docs
+make check       # lint + types + unit tests
+```
+
+Evaluation corpus and golden set:
+
+```bash
+make corpus                  # fetch the pinned GitLab Handbook subset into data/
+make golden-set              # validate evaluations/golden_set.jsonl
+```
+
+## Evaluation
+
+The evaluation set is built **before** the retrieval code — see
+[docs/evaluation/golden-set-guidelines.md](docs/evaluation/golden-set-guidelines.md).
+Results live in [BENCHMARKS.md](BENCHMARKS.md); none are reported until they are measured.
+
+## Roadmap
+
+| Week | Focus | Done when |
+|---|---|---|
+| 0 | Product framing, corpus, golden set, foundation | Golden set versioned, CI green |
+| 1 | Multi-tenant schema, RLS, ingestion pipeline, 3 chunking strategies | Corpus ingested idempotently |
+| 2 | Vector + lexical search, RRF, reranking, retrieval benchmark | Measured comparison table |
+| 3 | Grounded generation, citations, refusal, Ragas, CI regression gate | Faithfulness tracked per PR |
+| 4 | Observability, React UI, cloud deploy, docs, demo video | Public demo |
+
+Decisions are recorded as ADRs in [docs/adr](docs/adr).
+
+## Corpus attribution
+
+The evaluation corpus is a subset of the [GitLab Handbook](https://gitlab.com/gitlab-com/content-sites/handbook),
+fetched at a pinned commit by `scripts/fetch_corpus.py`. It is not redistributed in this repository.
+See [ADR-0002](docs/adr/0002-evaluation-corpus.md).

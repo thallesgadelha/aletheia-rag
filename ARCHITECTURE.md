@@ -1,0 +1,62 @@
+# Architecture
+
+> Living document. "Built" means it exists in `main` today; everything else is the target.
+
+## Components
+
+| Component | Responsibility | Status |
+|---|---|---|
+| **API** (FastAPI) | Upload, ask, admin and health endpoints; auth; streaming answers (SSE) | Health probes built |
+| **Ingestion workers** | Consume jobs from RabbitMQ: parse → dedupe (content hash) → chunk → embed → index | Week 1 |
+| **PostgreSQL + pgvector** | Tenants, users, groups, documents, chunks, embeddings, ACL; RLS for isolation | pgvector enabled (migration 0001) |
+| **Retrieval** | Full-text + vector search, RRF fusion, reranking, ACL filter in SQL | Week 2 |
+| **Generation** | Prompt assembly, provider-agnostic LLM call, structured citations, refusal | Week 3 |
+| **Evaluation** | Golden set, retrieval metrics, Ragas, CI regression gate | Golden set tooling built |
+| **Redis** | Cache, rate limiting | Readiness check built |
+| **Observability** | JSON logs, traces, tokens, latency, cost per tenant | JSON logs built; rest week 4 |
+| **Web** (React) | Ask, citations panel, upload, evaluation dashboard | Week 4 |
+
+## Request flows
+
+**Ingestion (async)**
+
+```
+POST /documents ─► store original + metadata ─► publish job ─► RabbitMQ
+                                                         │
+worker ◄─────────────────────────────────────────────────┘
+  parse ─► normalise ─► hash (skip if unchanged) ─► chunk ─► embed (batched) ─► upsert chunks + ACL
+```
+
+**Question answering**
+
+```
+POST /ask (user, tenant, groups)
+  ─► lexical top-k  ┐  both filtered by tenant + ACL inside SQL (RLS)
+  ─► vector top-k   ┘
+  ─► RRF fusion ─► rerank ─► evidence threshold
+        ├─ below threshold ─► "not found in the documents you can access"
+        └─ above ─► LLM with numbered evidence ─► answer + citations ─► stream
+```
+
+## Key properties
+
+- **Permission filtering happens before ranking**, never after: restricted chunks never reach the
+  reranker, the prompt or the logs.
+- **Idempotent ingestion**: content hashes make re-ingestion a no-op.
+- **Provider-agnostic generation**: a small interface wraps the LLM provider; swapping models is a
+  config change measured by the benchmark.
+- **Evaluation in CI**: a golden-set subset runs per PR; leakage > 0 fails the build.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `app/aletheia/` | Application package (api, core, infra, evaluation, …) |
+| `app/migrations/` | Alembic migrations |
+| `evaluations/` | Corpus manifest and golden set (versioned data) |
+| `scripts/` | Corpus fetch, golden-set validation, later benchmarks |
+| `tests/` | Unit and integration tests |
+| `docs/` | Product brief, ADRs, evaluation guidelines |
+| `web/` | React UI (week 4) |
+
+Decisions: [docs/adr](docs/adr).
