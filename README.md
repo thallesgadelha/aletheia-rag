@@ -13,7 +13,8 @@ back to its source.
 **Status:** ✅ Week 0 — product brief, ADRs, foundation and a 124-item golden set.
 ✅ Week 1 — multi-tenant schema with Row-Level Security, idempotent ingestion pipeline, 3 chunking strategies.
 ✅ Week 2 — local embeddings, hybrid retrieval with reranking, search API, ACL-aware benchmark tooling ([lexical baseline](BENCHMARKS.md); full matrix deferred).
-🚧 Next: week 3 (grounded answers with citations, refusal, Ragas). See the [roadmap](#roadmap).
+✅ Week 3 — grounded answers with Claude's native citations, refusal rules, SSE streaming, cost per answer.
+🚧 Next: week 4 (observability, React UI, deploy). See the [roadmap](#roadmap).
 
 ---
 
@@ -98,6 +99,15 @@ curl -s localhost:8000/v1/search -H 'content-type: application/json' \
   -d '{"query": "how do I report a phishing email?", "rerank": true}'
 ```
 
+Ask a question — a grounded answer with citations, streamed as Server-Sent Events
+(`ANTHROPIC_API_KEY` must be set; `ALETHEIA_LLM_PROVIDER=extractive` answers offline by quoting):
+
+```bash
+curl -N localhost:8000/v1/ask/stream -H 'content-type: application/json' \
+  -H "X-Tenant-Id: $TENANT" -H "X-User-Id: $USER_ID" \
+  -d '{"question": "How many days do I have to submit an expense report?"}'
+```
+
 Upload a document (dev auth headers; `make up` runs the API and the worker):
 
 ```bash
@@ -120,7 +130,7 @@ Results live in [BENCHMARKS.md](BENCHMARKS.md); none are reported until they are
 | 0 | Product framing, corpus, golden set, foundation | Golden set versioned, CI green |
 | 1 | Multi-tenant schema, RLS, ingestion pipeline, 3 chunking strategies | Corpus ingested idempotently |
 | 2 | Vector + lexical search, RRF, reranking, retrieval benchmark tooling | Search API; lexical baseline measured |
-| 3 | Grounded generation, citations, refusal, Ragas, CI regression gate | Faithfulness tracked per PR |
+| 3 | Grounded generation, citations, refusal, streaming, cost accounting | `/v1/ask` with verifiable citations |
 | 4 | Observability, React UI, cloud deploy, docs, demo video | Public demo |
 
 **Deferred to v1 completion** (long-running, run once on the finished system):
@@ -129,7 +139,9 @@ Results live in [BENCHMARKS.md](BENCHMARKS.md); none are reported until they are
   (`make benchmark`).
 - Embedding-model comparison: backfill `bge-base-en-v1.5` (`make embed-corpus MODEL=bge-base-en-v1.5`)
   and benchmark it against `bge-small-en-v1.5`.
-- Answer-quality evaluation (Ragas) over the whole golden set.
+- Answer-quality evaluation over the whole golden set against the real model: faithfulness
+  (Ragas), refusal accuracy on unanswerable and access-denied items, adversarial prompt injection,
+  and the CI regression gate built on them.
 
 Decisions are recorded as ADRs in [docs/adr](docs/adr).
 

@@ -31,7 +31,10 @@ gets `k` results instead of a silently truncated list.
 Postgres full-text with **OR semantics**: `plainto_tsquery` ANDs every term, which natural
 questions rarely satisfy in one chunk. (The rewrite re-parses stemmed lexemes with the `simple`
 configuration; re-stemming with `english` silently broke matches — caught by a test.)
-Optional cross-encoder reranking re-scores the fused candidates.
+Optional cross-encoder reranking re-scores the head of the fused list (`rerank_candidates`,
+default 20): on CPU it costs ~25 ms per pair — reranking all ~100 fused candidates took 2.5 s,
+while hybrid retrieval without it takes ~50 ms. The cut-off's effect on recall is part of the
+deferred benchmark.
 
 ## Consequences
 

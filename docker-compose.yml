@@ -7,6 +7,8 @@ x-app-env: &app-env
   ALETHEIA_RABBITMQ_URL: amqp://aletheia:aletheia@rabbitmq:5672/
   ALETHEIA_STORAGE_DIR: /var/lib/aletheia/blobs
   ALETHEIA_MODEL_CACHE_DIR: /var/lib/aletheia/models
+  ALETHEIA_LLM_PROVIDER: ${ALETHEIA_LLM_PROVIDER:-anthropic}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
   postgres:

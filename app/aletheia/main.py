@@ -6,10 +6,12 @@ from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 
 import aio_pika
+import anthropic
 from fastapi import FastAPI
 
 from aletheia import __version__
-from aletheia.api import documents, health, search
+from aletheia.answering.generator import AnswerGenerator, ClaudeGenerator, ExtractiveGenerator
+from aletheia.api import ask, documents, health, search
 from aletheia.api.health import ReadinessCheck
 from aletheia.core.config import Settings, get_settings
 from aletheia.core.logging import configure_logging
@@ -49,6 +51,7 @@ def create_app(
         app.state.redis = redis
         app.state.blob_store = LocalBlobStore(settings.storage_dir)
         app.state.retriever = await asyncio.to_thread(_build_retriever, settings)
+        app.state.generator = _build_generator(settings)
         rabbit = await aio_pika.connect_robust(settings.rabbitmq_url.get_secret_value())
         app.state.publisher_channel = await rabbit.channel(publisher_confirms=True)
         await declare_ingest_topology(app.state.publisher_channel, settings.ingest_queue)
@@ -74,6 +77,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(documents.router)
     app.include_router(search.router)
+    app.include_router(ask.router)
     return app
 
 
@@ -88,3 +92,16 @@ def _build_retriever(settings: Settings) -> Retriever:
         else None
     )
     return Retriever(embedders, reranker)
+
+
+def _build_generator(settings: Settings) -> AnswerGenerator:
+    if settings.llm_provider == "extractive":
+        return ExtractiveGenerator()
+    key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
+    client = anthropic.AsyncAnthropic(api_key=key) if key else anthropic.AsyncAnthropic()
+    return ClaudeGenerator(
+        client,
+        model=settings.llm_model,
+        effort=settings.llm_effort,
+        max_tokens=settings.llm_max_tokens,
+    )

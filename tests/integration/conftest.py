@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine as _create_async_engine
 
 from aletheia.core.config import Settings
+from tests.integration.scenario import World, seed_world
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -65,3 +66,10 @@ async def owner_engine(database_url: str) -> AsyncIterator[AsyncEngine]:
 @pytest.fixture
 def sessionmaker(owner_engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(owner_engine, expire_on_commit=False)
+
+
+@pytest.fixture
+async def world(
+    owner_engine: AsyncEngine, sessionmaker: async_sessionmaker[AsyncSession], tmp_path: Path
+) -> World:
+    return await seed_world(owner_engine, sessionmaker, tmp_path)

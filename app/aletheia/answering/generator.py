@@ -1,0 +1,185 @@
+"""Answer generators: turn (question, evidence chunks) into a stream of text and citations.
+
+``ClaudeGenerator`` uses the Messages API Citations feature: every chunk is a citable document,
+and the model emits ``citations_delta`` events whose ``cited_text`` is guaranteed to be a span of
+that document. We translate each one back to the chunk, its document, and an absolute character
+range in the normalized document text — a citation the UI can highlight, not just a link.
+
+``ExtractiveGenerator`` needs no API key: it quotes the best-matching sentence of the top
+chunks. It keeps the stack runnable offline (demos, CI, local development) and labels itself.
+"""
+
+import re
+from collections.abc import AsyncIterator, Sequence
+from dataclasses import dataclass
+from typing import Literal, Protocol
+
+import anthropic
+from anthropic.types.beta import BetaOutputConfigParam
+
+from aletheia.answering.prompt import NO_ANSWER, SYSTEM_PROMPT, user_message
+from aletheia.retrieval.search import RetrievedChunk
+
+# Opt into server-side refusal fallbacks: if the model declines for policy reasons, the API
+# re-runs the request on its default fallback model within the same call.
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+
+@dataclass(frozen=True)
+class Citation:
+    chunk_index: int  # position in the evidence list (the document_index sent to the model)
+    cited_text: str
+    char_start: int  # absolute offsets in the document's normalized text
+    char_end: int
+
+
+@dataclass(frozen=True)
+class TextDelta:
+    text: str
+
+
+@dataclass(frozen=True)
+class CitationEvent:
+    citation: Citation
+
+
+@dataclass(frozen=True)
+class Completed:
+    model: str
+    stop_reason: str | None
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    refusal_category: str | None = None
+
+
+GenerationEvent = TextDelta | CitationEvent | Completed
+
+
+class AnswerGenerator(Protocol):
+    name: str
+
+    def stream(
+        self, question: str, chunks: Sequence[RetrievedChunk]
+    ) -> AsyncIterator[GenerationEvent]: ...
+
+
+def absolute_citation(
+    chunks: Sequence[RetrievedChunk],
+    document_index: int,
+    start: int,
+    end: int,
+    cited_text: str,
+) -> Citation | None:
+    """Map a char_location inside chunk text to the document's normalized text."""
+    if not 0 <= document_index < len(chunks):
+        return None
+    chunk = chunks[document_index]
+    return Citation(
+        chunk_index=document_index,
+        cited_text=cited_text,
+        char_start=chunk.char_start + start,
+        char_end=chunk.char_start + end,
+    )
+
+
+class ClaudeGenerator:
+    def __init__(
+        self,
+        client: anthropic.AsyncAnthropic,
+        *,
+        model: str,
+        effort: Effort = "medium",
+        max_tokens: int = 8000,
+    ) -> None:
+        self._client = client
+        self.name = model
+        self._output_config: BetaOutputConfigParam = {"effort": effort}
+        self._max_tokens = max_tokens
+
+    async def stream(
+        self, question: str, chunks: Sequence[RetrievedChunk]
+    ) -> AsyncIterator[GenerationEvent]:
+        async with self._client.beta.messages.stream(
+            model=self.name,
+            max_tokens=self._max_tokens,
+            system=SYSTEM_PROMPT,
+            messages=[user_message(question, chunks)],  # type: ignore[list-item]
+            # Thinking is adaptive (always on for this model); effort is the depth/cost dial.
+            output_config=self._output_config,
+            betas=[FALLBACK_BETA],
+            fallbacks="default",
+        ) as stream:
+            async for event in stream:
+                if event.type != "content_block_delta":
+                    continue
+                delta = event.delta
+                if delta.type == "text_delta":
+                    yield TextDelta(delta.text)
+                elif delta.type == "citations_delta":
+                    cit = delta.citation
+                    if cit.type != "char_location":
+                        continue
+                    mapped = absolute_citation(
+                        chunks,
+                        cit.document_index,
+                        cit.start_char_index,
+                        cit.end_char_index,
+                        cit.cited_text,
+                    )
+                    if mapped is not None:
+                        yield CitationEvent(mapped)
+            final = await stream.get_final_message()
+
+        usage = final.usage
+        details = getattr(final, "stop_details", None)
+        yield Completed(
+            model=final.model,
+            stop_reason=final.stop_reason,
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cache_read_tokens=usage.cache_read_input_tokens or 0,
+            cache_write_tokens=usage.cache_creation_input_tokens or 0,
+            refusal_category=getattr(details, "category", None) if details else None,
+        )
+
+
+_SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
+_WORD = re.compile(r"\w{3,}")
+
+
+class ExtractiveGenerator:
+    """Offline stand-in: quotes the sentence that shares the most words with the question."""
+
+    name = "extractive"
+
+    async def stream(
+        self, question: str, chunks: Sequence[RetrievedChunk]
+    ) -> AsyncIterator[GenerationEvent]:
+        wanted = {w.lower() for w in _WORD.findall(question)}
+        best: tuple[int, int, re.Match[str]] | None = None
+        for index, chunk in enumerate(chunks[:3]):
+            for match in _SENTENCE.finditer(chunk.content):
+                overlap = len(wanted & {w.lower() for w in _WORD.findall(match.group())})
+                if overlap and (best is None or overlap > best[0]):
+                    best = (overlap, index, match)
+        if best is None:
+            yield TextDelta(NO_ANSWER)
+        else:
+            _, index, match = best
+            start, end = match.span()
+            while start < end and chunk_space(chunks[index].content[start]):
+                start += 1
+            sentence = chunks[index].content[start:end]
+            yield TextDelta(sentence)
+            citation = absolute_citation(chunks, index, start, end, sentence)
+            if citation is not None:
+                yield CitationEvent(citation)
+        yield Completed(model=self.name, stop_reason="end_turn", input_tokens=0, output_tokens=0)
+
+
+def chunk_space(char: str) -> bool:
+    return char.isspace()

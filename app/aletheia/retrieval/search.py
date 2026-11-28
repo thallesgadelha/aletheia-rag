@@ -38,7 +38,9 @@ class SearchConfig:
     mode: SearchMode = SearchMode.HYBRID
     model: str = "bge-small-en-v1.5"
     rerank: bool = False
-    candidates: int = 50  # per retriever, before fusion / reranking
+    candidates: int = 50  # per retriever, before fusion
+    # Cross-encoder cost is linear in pairs (~25 ms each on CPU): rerank only the fused head.
+    rerank_candidates: int = 20
     top_k: int = 10
     rrf_k: int = 60
     ef_search: int = 100
@@ -234,7 +236,7 @@ class Retriever:
         fused = (
             rankings[0] if len(rankings) == 1 else reciprocal_rank_fusion(rankings, config.rrf_k)
         )
-        pool = fused if config.rerank else fused[: config.top_k]
+        pool = fused[: config.rerank_candidates] if config.rerank else fused[: config.top_k]
         chunks = await _hydrate(session, pool)
         lap("hydrate")
 

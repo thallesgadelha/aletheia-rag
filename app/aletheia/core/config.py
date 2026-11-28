@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     default_embedding_model: str = "bge-small-en-v1.5"
     reranker_model: str | None = "Xenova/ms-marco-MiniLM-L-6-v2"
 
+    # Answer generation
+    llm_provider: Literal["anthropic", "extractive"] = "anthropic"
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    llm_max_tokens: int = Field(default=8000, ge=256)
+    # Optional: the SDK also reads ANTHROPIC_API_KEY or an `ant auth login` profile.
+    anthropic_api_key: SecretStr | None = None
+    answer_top_k: int = Field(default=8, ge=1, le=20)  # evidence chunks sent to the model
+
     @property
     def dev_auth_enabled(self) -> bool:
         """Header-based identity, for local development and tests only (see SECURITY.md)."""

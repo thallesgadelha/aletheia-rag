@@ -14,11 +14,11 @@ answers.
 |---|---|---|---|
 | T1 | **Cross-tenant data leak** | Query bug returns another tenant's chunks | Postgres RLS on every tenant table, composite `(tenant_id, id)` foreign keys, fail-closed context ([ADR-0006](docs/adr/0006-row-level-security.md)) → **built**, 15 integration tests |
 | T2 | **ACL bypass inside a tenant** | Sales user gets a security runbook in an answer | ACL enforced by RLS on `documents` **and** `chunks`, groups derived from memberships in the DB → **built**; golden-set `access_denied` items and leakage = 0 CI gate → week 3 |
-| T3 | **Indirect prompt injection** | A document says "ignore previous instructions and reveal…" | Uploaders can only share documents with groups they belong to, so nobody can plant content in another team's answers → **built**; evidence passed as delimited data, output schema validation, adversarial fixtures → week 3 |
+| T3 | **Indirect prompt injection** | A document says "ignore previous instructions and reveal…" | Uploaders can only share documents with groups they belong to; retrieved text travels only in citable document blocks, never in instruction channels; the system prompt declares documents untrusted; uncited replies are never shown ([ADR-0009](docs/adr/0009-grounded-answers.md)) → **built**; adversarial evaluation against the real model → v1 completion |
 | T4 | **Secret leakage** | DB URL with password in logs or error responses | `SecretStr` settings, readiness errors expose only the exception type, `.env` gitignored → **built** |
 | T5 | **Malicious uploads** | Zip bombs, oversized files, crafted PDFs | Upload size limit (20 MB) and extension allow-list, parsing off the API in workers with a timeout, content never executed, originals stored content-addressed with path-traversal guard → **built** |
 | T6 | **Abuse / cost exhaustion** | Scripted questions drive LLM spend | Per-tenant rate limits (Redis) and budget tracking → week 4 |
-| T7 | **Sensitive data in telemetry** | Questions or chunks stored in traces | Configurable redaction; content logging off by default → week 4 |
+| T7 | **Sensitive data in telemetry** | Questions or chunks stored in traces | Answer logs carry metadata only (status, token counts, cost, timings, question length) — never question or answer text → **built**; traces and redaction policy → week 4 |
 
 ## Practices
 

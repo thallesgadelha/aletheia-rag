@@ -13,3 +13,4 @@ New ADRs are numbered sequentially and never rewritten — a later ADR supersede
 | [0006](0006-row-level-security.md) | Tenant isolation and document ACL with Postgres Row-Level Security | Accepted |
 | [0007](0007-ingestion-pipeline.md) | Two-phase, idempotent, queue-driven ingestion; direct parsing libraries | Accepted (amends 0003) |
 | [0008](0008-retrieval.md) | Local embeddings, per-model HNSW indexes, hybrid search with RRF and reranking | Accepted |
+| [0009](0009-grounded-answers.md) | Grounded answers with Claude's native citations; grounding rules enforced in code | Accepted |

@@ -18,6 +18,14 @@ if config.config_file_name is not None and config.attributes.get("configure_logg
 target_metadata = Base.metadata
 
 
+def _include_object(
+    obj: object, name: str | None, type_: str, reflected: bool, compare_to: object
+) -> bool:
+    """Per-model vector indexes (``ix_emb_*``) are created at runtime by
+    ``aletheia.retrieval.indexes``, not by migrations: autogenerate must not drop them."""
+    return not (type_ == "index" and reflected and name is not None and name.startswith("ix_emb_"))
+
+
 def _url() -> str:
     # Tests pass an explicit URL (a throwaway database); everything else uses settings.
     url = config.attributes.get("database_url")
@@ -31,7 +39,9 @@ def run_migrations_offline() -> None:
 
 
 def _do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection, target_metadata=target_metadata, include_object=_include_object
+    )
     with context.begin_transaction():
         context.run_migrations()
 

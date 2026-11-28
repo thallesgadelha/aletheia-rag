@@ -10,7 +10,7 @@
 | **Ingestion workers** | Consume jobs from RabbitMQ: parse → dedupe (content hash) → chunk → embed → index | Built: parse → chunk (3 strategies) → embed (configured models) ([ADR-0007](docs/adr/0007-ingestion-pipeline.md)) |
 | **PostgreSQL + pgvector** | Tenants, users, groups, documents, chunks, embeddings, ACL; RLS for isolation | Schema, roles and RLS built (migrations 0001–0003) |
 | **Retrieval** | Full-text + vector search, RRF fusion, reranking, ACL filter in SQL | Built: `POST /v1/search`, per-model HNSW indexes, iterative scans ([ADR-0008](docs/adr/0008-retrieval.md)) |
-| **Generation** | Prompt assembly, provider-agnostic LLM call, structured citations, refusal | Week 3 |
+| **Generation** | Prompt assembly, Claude with native citations, grounding rules, refusal, SSE | Built: `POST /v1/ask`, `POST /v1/ask/stream` ([ADR-0009](docs/adr/0009-grounded-answers.md)) |
 | **Evaluation** | Golden set, retrieval metrics, Ragas, CI regression gate | Golden set and retrieval benchmark built ([BENCHMARKS.md](BENCHMARKS.md)); Ragas and CI gate in week 3 |
 | **Redis** | Cache, rate limiting | Readiness check built |
 | **Observability** | JSON logs, traces, tokens, latency, cost per tenant | JSON logs built; rest week 4 |
