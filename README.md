@@ -108,3 +108,8 @@ Decisions are recorded as ADRs in [docs/adr](docs/adr).
 The evaluation corpus is a subset of the [GitLab Handbook](https://gitlab.com/gitlab-com/content-sites/handbook),
 fetched at a pinned commit by `scripts/fetch_corpus.py`. It is not redistributed in this repository.
 See [ADR-0002](docs/adr/0002-evaluation-corpus.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Thalles Gadelha. The license covers this repository's code and docs, not the
+evaluation corpus.

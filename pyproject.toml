@@ -3,6 +3,8 @@ name = "aletheia-rag"
 version = "0.1.0"
 description = "Aletheia — Truth, grounded in your knowledge. Enterprise knowledge retrieval with grounded, cited answers."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
