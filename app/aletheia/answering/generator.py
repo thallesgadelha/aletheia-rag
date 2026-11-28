@@ -9,7 +9,6 @@ range in the normalized document text — a citation the UI can highlight, not j
 chunks. It keeps the stack runnable offline (demos, CI, local development) and labels itself.
 """
 
-import re
 from collections.abc import AsyncIterator, Sequence
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
@@ -18,6 +17,7 @@ from typing import Literal, Protocol
 import anthropic
 from anthropic.types.beta import BetaOutputConfigParam
 
+from aletheia.answering.alignment import Alignment, best_sentence
 from aletheia.answering.prompt import NO_ANSWER, SYSTEM_PROMPT, user_message
 from aletheia.retrieval.search import RetrievedChunk
 
@@ -162,39 +162,40 @@ class ClaudeGenerator:
         )
 
 
-_SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
-_WORD = re.compile(r"\w{3,}")
-
-
 class ExtractiveGenerator:
-    """Offline stand-in: quotes the sentence that shares the most words with the question."""
+    """Offline stand-in: quotes the passage sentence that best covers the question.
+
+    It refuses (``NO_ANSWER``) unless that sentence shares at least two content words with the
+    question *and* covers half of them — a crude relevance gate, but it turns "quote something
+    vaguely related" into "say you don't know", which is the behaviour the product promises.
+    """
 
     name = "extractive"
+    MIN_OVERLAP = 2
+    MIN_COVERAGE = 0.5
 
     async def stream(
         self, question: str, chunks: Sequence[RetrievedChunk]
     ) -> AsyncIterator[GenerationEvent]:
-        wanted = {w.lower() for w in _WORD.findall(question)}
-        best: tuple[int, int, re.Match[str]] | None = None
+        best: tuple[Alignment, int] | None = None
         for index, chunk in enumerate(chunks[:3]):
-            for match in _SENTENCE.finditer(chunk.content):
-                overlap = len(wanted & {w.lower() for w in _WORD.findall(match.group())})
-                if overlap and (best is None or overlap > best[0]):
-                    best = (overlap, index, match)
-        if best is None:
+            found = best_sentence(question, chunk.content)
+            if found and (
+                best is None
+                or (found.overlap, found.coverage)
+                > (
+                    best[0].overlap,
+                    best[0].coverage,
+                )
+            ):
+                best = (found, index)
+        if best is None or not best[0].supports(self.MIN_OVERLAP, self.MIN_COVERAGE):
             yield TextDelta(NO_ANSWER)
         else:
-            _, index, match = best
-            start, end = match.span()
-            while start < end and chunk_space(chunks[index].content[start]):
-                start += 1
-            sentence = chunks[index].content[start:end]
+            found, index = best
+            sentence = chunks[index].content[found.start : found.end]
             yield TextDelta(sentence)
-            citation = absolute_citation(chunks, index, start, end, sentence)
+            citation = absolute_citation(chunks, index, found.start, found.end, sentence)
             if citation is not None:
                 yield CitationEvent(citation)
         yield Completed(model=self.name, stop_reason="end_turn", input_tokens=0, output_tokens=0)
-
-
-def chunk_space(char: str) -> bool:
-    return char.isspace()

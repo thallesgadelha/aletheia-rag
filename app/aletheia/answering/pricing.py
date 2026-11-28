@@ -28,6 +28,8 @@ def cost_usd(
     cache_write_tokens: int = 0,
 ) -> float | None:
     """None when the model has no known price (e.g. a server-side fallback model)."""
+    if model.startswith("ollama/"):
+        return 0.0  # runs on your own hardware
     price = PRICES.get(model)
     if price is None:
         return None

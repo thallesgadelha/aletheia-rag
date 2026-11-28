@@ -24,6 +24,7 @@ dependencies = [
     "fastembed>=0.5",
     "anthropic>=1",
     "prometheus-client>=0.21",
+    "httpx2>=2.16",
 ]
 
 [dependency-groups]

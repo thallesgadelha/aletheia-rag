@@ -45,12 +45,18 @@ class Settings(BaseSettings):
     reranker_model: str | None = "Xenova/ms-marco-MiniLM-L-6-v2"
 
     # Answer generation
-    llm_provider: Literal["anthropic", "extractive"] = "anthropic"
+    # "extractive" (default) needs nothing and costs nothing; "ollama" runs a local model;
+    # "anthropic" calls Claude (needs credentials, billed per token).
+    llm_provider: Literal["extractive", "ollama", "anthropic"] = "extractive"
     llm_model: str = "claude-opus-5-5"
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     llm_max_tokens: int = Field(default=8000, ge=256)
     # Optional: the SDK also reads ANTHROPIC_API_KEY or an `ant auth login` profile.
     anthropic_api_key: SecretStr | None = None
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:3b"
+    ollama_num_ctx: int = Field(default=8192, ge=2048)
+    ollama_timeout_seconds: float = Field(default=180.0, gt=0)
     answer_top_k: int = Field(default=8, ge=1, le=20)  # evidence chunks sent to the model
 
     @property

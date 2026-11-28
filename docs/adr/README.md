@@ -16,3 +16,4 @@ New ADRs are numbered sequentially and never rewritten — a later ADR supersede
 | [0009](0009-grounded-answers.md) | Grounded answers with Claude's native citations; grounding rules enforced in code | Accepted |
 | [0010](0010-web-client.md) | React SPA on the API's origin; types generated from OpenAPI | Accepted |
 | [0011](0011-observability.md) | Request IDs, structured access logs, Prometheus metrics with cost per tenant | Accepted |
+| [0012](0012-local-generation.md) | Three answer generators: extractive (default), local LLM via Ollama, Claude | Accepted (amends 0009) |

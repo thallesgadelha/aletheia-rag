@@ -7,7 +7,10 @@ x-app-env: &app-env
   ALETHEIA_RABBITMQ_URL: amqp://aletheia:aletheia@rabbitmq:5672/
   ALETHEIA_STORAGE_DIR: /var/lib/aletheia/blobs
   ALETHEIA_MODEL_CACHE_DIR: /var/lib/aletheia/models
-  ALETHEIA_LLM_PROVIDER: ${ALETHEIA_LLM_PROVIDER:-anthropic}
+  # extractive (default, free) | ollama (free, local model: --profile ollama) | anthropic (billed)
+  ALETHEIA_LLM_PROVIDER: ${ALETHEIA_LLM_PROVIDER:-extractive}
+  ALETHEIA_OLLAMA_URL: ${ALETHEIA_OLLAMA_URL:-http://ollama:11434}
+  ALETHEIA_OLLAMA_MODEL: ${ALETHEIA_OLLAMA_MODEL:-qwen2.5:3b}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
@@ -66,6 +69,14 @@ services:
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  # Optional local LLM. Start with:  docker compose --profile ollama up -d
+  # then pull a model once:          docker compose exec ollama ollama pull qwen2.5:3b
+  ollama:
+    image: ollama/ollama:0.12.6
+    profiles: [ollama]
+    volumes: [ollama:/root/.ollama]
+    ports: ["${OLLAMA_PORT:-11434}:11434"]
+
   web:
     build: ./web
     ports: ["${WEB_PORT:-8080}:8080"]
@@ -87,3 +98,4 @@ volumes:
   postgres-data:
   blobs:
   models:
+  ollama:

@@ -15,6 +15,7 @@ back to its source.
 ✅ Week 2 — local embeddings, hybrid retrieval with reranking, search API, ACL-aware benchmark tooling ([lexical baseline](BENCHMARKS.md); full matrix deferred).
 ✅ Week 3 — grounded answers with Claude's native citations, refusal rules, SSE streaming, cost per answer.
 ✅ Week 4 (part 1) — React UI with streaming citations and a persona switcher; request IDs and Prometheus metrics.
+✅ Zero-cost generation — extractive by default, local LLM via Ollama, Claude optional.
 🚧 Next: cloud deploy and demo video. See the [roadmap](#roadmap).
 
 ---
@@ -103,14 +104,21 @@ curl -s localhost:8000/v1/search -H 'content-type: application/json' \
   -d '{"query": "how do I report a phishing email?", "rerank": true}'
 ```
 
-Ask a question — a grounded answer with citations, streamed as Server-Sent Events
-(`ANTHROPIC_API_KEY` must be set; `ALETHEIA_LLM_PROVIDER=extractive` answers offline by quoting):
+Ask a question — a grounded answer with citations, streamed as Server-Sent Events:
 
 ```bash
 curl -N localhost:8000/v1/ask/stream -H 'content-type: application/json' \
   -H "X-Tenant-Id: $TENANT" -H "X-User-Id: $USER_ID" \
   -d '{"question": "How many days do I have to submit an expense report?"}'
 ```
+
+Answer generation is a setting (`ALETHEIA_LLM_PROVIDER`, [ADR-0012](docs/adr/0012-local-generation.md)):
+
+| Provider | What you get | Cost | Setup |
+|---|---|---|---|
+| `extractive` (default) | Quotes the best sentence, refuses when nothing fits | Free | None |
+| `ollama` | Answers written by a local model, citations verified in code | Free | `docker compose --profile ollama up -d` then `docker compose exec ollama ollama pull qwen2.5:3b` |
+| `anthropic` | Claude with native citations | Per token | `ANTHROPIC_API_KEY` |
 
 Upload a document (dev auth headers; `make up` runs the API and the worker):
 

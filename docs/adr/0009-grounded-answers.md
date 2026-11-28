@@ -1,6 +1,6 @@
 # ADR-0009: Grounded answers — Claude with native citations, enforced in code
 
-- **Status:** Accepted
+- **Status:** Accepted — one of three providers since [ADR-0012](0012-local-generation.md)
 - **Date:** 2026-11-28
 
 ## Context

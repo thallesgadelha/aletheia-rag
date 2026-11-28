@@ -7,11 +7,13 @@ from contextlib import asynccontextmanager
 
 import aio_pika
 import anthropic
+import httpx2
 from fastapi import FastAPI, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from aletheia import __version__
 from aletheia.answering.generator import AnswerGenerator, ClaudeGenerator, ExtractiveGenerator
+from aletheia.answering.local import OllamaGenerator
 from aletheia.api import ask, documents, health, identity, search
 from aletheia.api.health import ReadinessCheck
 from aletheia.core.config import Settings, get_settings
@@ -65,6 +67,8 @@ def create_app(
         try:
             yield
         finally:
+            if close := getattr(app.state.generator, "aclose", None):
+                await close()
             await rabbit.close()
             await redis.aclose()
             await engine.dispose()
@@ -102,6 +106,11 @@ def _build_retriever(settings: Settings) -> Retriever:
 def _build_generator(settings: Settings) -> AnswerGenerator:
     if settings.llm_provider == "extractive":
         return ExtractiveGenerator()
+    if settings.llm_provider == "ollama":
+        http = httpx2.AsyncClient(
+            base_url=settings.ollama_url, timeout=settings.ollama_timeout_seconds
+        )
+        return OllamaGenerator(http, model=settings.ollama_model, num_ctx=settings.ollama_num_ctx)
     key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else None
     client = anthropic.AsyncAnthropic(api_key=key) if key else anthropic.AsyncAnthropic()
     return ClaudeGenerator(
