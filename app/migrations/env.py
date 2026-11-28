@@ -9,17 +9,19 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from aletheia.core.config import get_settings
+from aletheia.infra.models import Base
 
 config = context.config
-if config.config_file_name is not None:
+if config.config_file_name is not None and config.attributes.get("configure_logger", True):
     fileConfig(config.config_file_name)
 
-# Populated once the domain models exist (week 1).
-target_metadata = None
+target_metadata = Base.metadata
 
 
 def _url() -> str:
-    return get_settings().database_url.get_secret_value()
+    # Tests pass an explicit URL (a throwaway database); everything else uses settings.
+    url = config.attributes.get("database_url")
+    return str(url) if url else get_settings().database_url.get_secret_value()
 
 
 def run_migrations_offline() -> None:
