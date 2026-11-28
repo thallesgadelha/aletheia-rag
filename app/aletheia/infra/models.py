@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -211,7 +212,39 @@ class Chunk(Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("document_id", "strategy", "ordinal"),
+        # Target of chunk_embeddings' composite foreign key (keeps document_id consistent).
+        UniqueConstraint("tenant_id", "document_id", "id", "strategy"),
         CheckConstraint("char_start >= 0 AND char_end > char_start", name="span_valid"),
         Index("ix_chunks_search_vector", "search_vector", postgresql_using="gin"),
         Index("ix_chunks_tenant_id_strategy", "tenant_id", "strategy"),
+    )
+
+
+class ChunkEmbedding(Base):
+    """One vector per (chunk, model). Several models coexist so the benchmark can compare them.
+
+    ``embedding`` has no fixed dimension (models differ); each (model, strategy) pair gets its
+    own partial HNSW index on ``embedding::vector(<dim>)`` — see ``aletheia.retrieval.indexes``.
+    ``document_id`` and ``strategy`` are denormalized from ``chunks`` (guarded by the composite
+    foreign key) so the ACL policy and the partial indexes need no join.
+    """
+
+    __tablename__ = "chunk_embeddings"
+
+    chunk_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    model: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    strategy: Mapped[str] = mapped_column(String(32))
+    embedding: Mapped[list[float]] = mapped_column(Vector())
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id", "chunk_id", "strategy"],
+            ["chunks.tenant_id", "chunks.document_id", "chunks.id", "chunks.strategy"],
+            ondelete="CASCADE",
+            name="fk_chunk_embeddings_chunk",  # the conventional name exceeds 63 characters
+        ),
+        Index("ix_chunk_embeddings_document_id", "document_id"),
     )

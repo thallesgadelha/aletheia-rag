@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     chunk_max_tokens: int = Field(default=256, ge=8)
     chunk_overlap_tokens: int = Field(default=32, ge=0)
 
+    # Retrieval (models are local ONNX files, downloaded once into model_cache_dir)
+    model_cache_dir: Path = Path("data/models")
+    embedding_models: list[str] = Field(default_factory=lambda: ["bge-small-en-v1.5"])
+    default_embedding_model: str = "bge-small-en-v1.5"
+    reranker_model: str | None = "Xenova/ms-marco-MiniLM-L-6-v2"
+
     @property
     def dev_auth_enabled(self) -> bool:
         """Header-based identity, for local development and tests only (see SECURITY.md)."""

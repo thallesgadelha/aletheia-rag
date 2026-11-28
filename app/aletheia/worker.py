@@ -11,6 +11,7 @@ Acknowledgement policy:
 import asyncio
 import logging
 import signal
+from collections.abc import Sequence
 
 import aio_pika
 from aio_pika.abc import AbstractIncomingMessage
@@ -24,6 +25,7 @@ from aletheia.infra.messaging import declare_ingest_topology
 from aletheia.infra.storage import BlobStore, LocalBlobStore
 from aletheia.ingestion.chunking import ChunkingConfig
 from aletheia.ingestion.service import IngestJob, PermanentIngestError, run_ingest_job
+from aletheia.retrieval.embeddings import Embedder, load_embedder
 
 logger = logging.getLogger("aletheia.worker")
 
@@ -34,7 +36,9 @@ class IngestHandler:
         sessionmaker: async_sessionmaker[AsyncSession],
         blob_store: BlobStore,
         settings: Settings,
+        embedders: Sequence[Embedder] = (),
     ) -> None:
+        self._embedders = list(embedders)
         self._sessionmaker = sessionmaker
         self._blob_store = blob_store
         self._settings = settings
@@ -58,6 +62,7 @@ class IngestHandler:
                 job,
                 config=self._config,
                 parse_timeout=self._settings.parse_timeout_seconds,
+                embedders=self._embedders,
             )
         except PermanentIngestError as exc:
             logger.warning("document failed", extra={**log, "reason": str(exc)})
@@ -74,8 +79,12 @@ class IngestHandler:
 
 async def run(settings: Settings, stop: asyncio.Event) -> None:
     engine = create_engine(settings)
+    embedders = [
+        await asyncio.to_thread(load_embedder, name, settings.model_cache_dir)
+        for name in settings.embedding_models
+    ]
     handler = IngestHandler(
-        create_sessionmaker(engine), LocalBlobStore(settings.storage_dir), settings
+        create_sessionmaker(engine), LocalBlobStore(settings.storage_dir), settings, embedders
     )
     connection = await aio_pika.connect_robust(settings.rabbitmq_url.get_secret_value())
     try:

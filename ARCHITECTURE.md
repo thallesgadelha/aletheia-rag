@@ -7,11 +7,11 @@
 | Component | Responsibility | Status |
 |---|---|---|
 | **API** (FastAPI) | Upload, ask, admin and health endpoints; auth; streaming answers (SSE) | Health, upload and document status built; dev auth only |
-| **Ingestion workers** | Consume jobs from RabbitMQ: parse → dedupe (content hash) → chunk → embed → index | Built up to chunking ([ADR-0007](docs/adr/0007-ingestion-pipeline.md)); embeddings in week 2 |
+| **Ingestion workers** | Consume jobs from RabbitMQ: parse → dedupe (content hash) → chunk → embed → index | Built: parse → chunk (3 strategies) → embed (configured models) ([ADR-0007](docs/adr/0007-ingestion-pipeline.md)) |
 | **PostgreSQL + pgvector** | Tenants, users, groups, documents, chunks, embeddings, ACL; RLS for isolation | Schema, roles and RLS built (migrations 0001–0003) |
-| **Retrieval** | Full-text + vector search, RRF fusion, reranking, ACL filter in SQL | Week 2 |
+| **Retrieval** | Full-text + vector search, RRF fusion, reranking, ACL filter in SQL | Built: `POST /v1/search`, per-model HNSW indexes, iterative scans ([ADR-0008](docs/adr/0008-retrieval.md)) |
 | **Generation** | Prompt assembly, provider-agnostic LLM call, structured citations, refusal | Week 3 |
-| **Evaluation** | Golden set, retrieval metrics, Ragas, CI regression gate | Golden set tooling built |
+| **Evaluation** | Golden set, retrieval metrics, Ragas, CI regression gate | Golden set and retrieval benchmark built ([BENCHMARKS.md](BENCHMARKS.md)); Ragas and CI gate in week 3 |
 | **Redis** | Cache, rate limiting | Readiness check built |
 | **Observability** | JSON logs, traces, tokens, latency, cost per tenant | JSON logs built; rest week 4 |
 | **Web** (React) | Ask, citations panel, upload, evaluation dashboard | Week 4 |

@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "date": "2026-11-28",
+    "git_sha": "bd6e834",
+    "corpus_commit": "3f489816f1fcde506cae1427b280d744ab382621",
+    "golden_sha": "2e70d044cd25",
+    "answerable_items": 90,
+    "access_denied_items": 18,
+    "models": [],
+    "reranker": null,
+    "chunking": {
+      "max_tokens": 256,
+      "overlap": 32
+    },
+    "machine": "x86_64 \u00b7 Linux \u00b7 Python 3.12.3"
+  },
+  "results": [
+    {
+      "config": "fixed \u00b7 lexical",
+      "strategy": "fixed",
+      "mode": "lexical",
+      "model": null,
+      "rerank": false,
+      "recall_at_5": 0.5518518518518518,
+      "recall_at_10": 0.7111111111111111,
+      "mrr_at_10": 0.5036816578483245,
+      "ndcg_at_10": 0.526073511134926,
+      "multi_hop_recall_at_10": 0.6666666666666666,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 119.68008500116412,
+      "p95_ms": 414.44891699939035,
+      "by_category_recall_at_10": {
+        "factual": 0.7073170731707317,
+        "multi_hop": 0.6666666666666666,
+        "procedural": 0.76
+      }
+    },
+    {
+      "config": "recursive \u00b7 lexical",
+      "strategy": "recursive",
+      "mode": "lexical",
+      "model": null,
+      "rerank": false,
+      "recall_at_5": 0.6018518518518519,
+      "recall_at_10": 0.7240740740740741,
+      "mrr_at_10": 0.4949647266313933,
+      "ndcg_at_10": 0.528195622898215,
+      "multi_hop_recall_at_10": 0.6319444444444444,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 109.05440700298641,
+      "p95_ms": 368.68655099897296,
+      "by_category_recall_at_10": {
+        "factual": 0.7560975609756098,
+        "multi_hop": 0.6319444444444444,
+        "procedural": 0.76
+      }
+    },
+    {
+      "config": "structure \u00b7 lexical",
+      "strategy": "structure",
+      "mode": "lexical",
+      "model": null,
+      "rerank": false,
+      "recall_at_5": 0.5907407407407407,
+      "recall_at_10": 0.7555555555555555,
+      "mrr_at_10": 0.5272134038800705,
+      "ndcg_at_10": 0.559011033133422,
+      "multi_hop_recall_at_10": 0.6666666666666666,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 106.55655200025649,
+      "p95_ms": 449.7150729985151,
+      "by_category_recall_at_10": {
+        "factual": 0.8536585365853658,
+        "multi_hop": 0.6666666666666666,
+        "procedural": 0.68
+      }
+    }
+  ]
+}

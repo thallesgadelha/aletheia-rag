@@ -1,5 +1,6 @@
 """FastAPI application factory."""
 
+import asyncio
 import functools
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -8,7 +9,7 @@ import aio_pika
 from fastapi import FastAPI
 
 from aletheia import __version__
-from aletheia.api import documents, health
+from aletheia.api import documents, health, search
 from aletheia.api.health import ReadinessCheck
 from aletheia.core.config import Settings, get_settings
 from aletheia.core.logging import configure_logging
@@ -16,6 +17,9 @@ from aletheia.infra.cache import check_redis, create_redis
 from aletheia.infra.database import check_database, create_engine, create_sessionmaker
 from aletheia.infra.messaging import check_rabbitmq, declare_ingest_topology
 from aletheia.infra.storage import LocalBlobStore
+from aletheia.retrieval.embeddings import load_embedder
+from aletheia.retrieval.rerank import FastEmbedReranker
+from aletheia.retrieval.search import Retriever
 
 
 def create_app(
@@ -44,6 +48,7 @@ def create_app(
         app.state.sessionmaker = create_sessionmaker(engine)
         app.state.redis = redis
         app.state.blob_store = LocalBlobStore(settings.storage_dir)
+        app.state.retriever = await asyncio.to_thread(_build_retriever, settings)
         rabbit = await aio_pika.connect_robust(settings.rabbitmq_url.get_secret_value())
         app.state.publisher_channel = await rabbit.channel(publisher_confirms=True)
         await declare_ingest_topology(app.state.publisher_channel, settings.ingest_queue)
@@ -68,4 +73,18 @@ def create_app(
     )
     app.include_router(health.router)
     app.include_router(documents.router)
+    app.include_router(search.router)
     return app
+
+
+def _build_retriever(settings: Settings) -> Retriever:
+    """Loads model files once per process (seconds, a few hundred MB of RAM)."""
+    embedders = {
+        name: load_embedder(name, settings.model_cache_dir) for name in settings.embedding_models
+    }
+    reranker = (
+        FastEmbedReranker(settings.reranker_model, settings.model_cache_dir)
+        if settings.reranker_model
+        else None
+    )
+    return Retriever(embedders, reranker)

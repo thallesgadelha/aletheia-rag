@@ -34,6 +34,8 @@ from aletheia.ingestion.parsing import (
     mime_type_for,
     parse,
 )
+from aletheia.retrieval.embeddings import Embedder
+from aletheia.retrieval.indexing import embed_chunks
 
 logger = logging.getLogger(__name__)
 
@@ -195,6 +197,7 @@ async def process_document(
     strategies: Sequence[Strategy] = ALL_STRATEGIES,
     config: ChunkingConfig | None = None,
     parse_timeout: float = 60.0,
+    embedders: Sequence[Embedder] = (),
 ) -> ProcessResult:
     """Must run inside ``ingest_session`` for ``job.tenant_id``."""
     doc = await session.get(Document, job.document_id, with_for_update=True)
@@ -230,7 +233,23 @@ async def process_document(
         for ordinal, d in enumerate(ds)
     ]
     if rows:
-        await session.execute(insert(Chunk), rows)
+        inserted = await session.execute(
+            insert(Chunk).returning(Chunk.id, Chunk.strategy, Chunk.content, Chunk.section),
+            rows,
+        )
+        to_embed = [
+            {
+                "id": cid,
+                "tenant_id": doc.tenant_id,
+                "document_id": doc.id,
+                "strategy": st,
+                "content": content,
+                "section": section,
+            }
+            for cid, st, content, section in inserted.all()
+        ]
+        for embedder in embedders:
+            await embed_chunks(session, embedder, to_embed)
     doc.title = parsed.title[:500]
     doc.status = DocumentStatus.READY
     doc.error = None
@@ -260,6 +279,7 @@ async def run_ingest_job(
     strategies: Sequence[Strategy] = ALL_STRATEGIES,
     config: ChunkingConfig | None = None,
     parse_timeout: float = 60.0,
+    embedders: Sequence[Embedder] = (),
 ) -> ProcessResult:
     """Process one job. Raises ``PermanentIngestError`` for bad input (document marked failed);
     any other exception is transient or a bug, and is re-raised after marking the document."""
@@ -273,6 +293,7 @@ async def run_ingest_job(
                 strategies=strategies,
                 config=config,
                 parse_timeout=parse_timeout,
+                embedders=embedders,
             )
     except (ParseError, UnsupportedFormatError, TimeoutError) as exc:
         reason = "parsing timed out" if isinstance(exc, TimeoutError) else str(exc)

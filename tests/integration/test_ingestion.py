@@ -246,6 +246,9 @@ def api_settings(database_url: str, tmp_path: Path) -> Settings:
         database_url=SecretStr(database_url),
         storage_dir=tmp_path / "api-blobs",
         ingest_queue=f"test.ingest.{uuid.uuid4().hex[:8]}",
+        embedding_models=["hashing-384"],
+        default_embedding_model="hashing-384",
+        reranker_model=None,
     )
 
 
