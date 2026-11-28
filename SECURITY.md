@@ -22,6 +22,11 @@ answers.
 
 ## Practices
 
+- `/metrics` (Prometheus) and `/v1/dev/identities` (persona switcher, dev auth only) are not
+  public: nginx returns 404 for `/metrics`; the identities endpoint 404s outside `local`/`test`.
+- Containers: the application code under `/app` is not writable by the app user; caches and
+  model files live in volumes.
+
 - **Authentication is development-only in v1**: identity comes from `X-Tenant-Id` / `X-User-Id`
   headers and is enabled only when `ALETHEIA_ENV` is `local` or `test`; elsewhere protected endpoints
   return 401. RLS still derives permissions from database memberships, never from the request.

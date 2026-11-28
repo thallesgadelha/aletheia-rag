@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -204,3 +205,23 @@ async def test_claude_generator_translates_text_citations_and_usage() -> None:
     assert request["betas"] == [FALLBACK_BETA] and request["fallbacks"] == "default"
     assert "thinking" not in request  # adaptive thinking is this model's default
     assert request["system"] == SYSTEM_PROMPT
+
+
+async def test_missing_credentials_become_a_configuration_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The real SDK, with no credentials at all, fails before sending anything."""
+    import anthropic
+
+    from aletheia.answering.generator import GeneratorUnavailableError
+
+    # Never reach the real API from a unit test, whatever the developer's environment holds.
+    for var in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))  # no `ant auth login` profile either
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    client = anthropic.AsyncAnthropic(base_url="http://127.0.0.1:9")
+    generator = ClaudeGenerator(client, model="claude-opus-5-5")
+    with pytest.raises(GeneratorUnavailableError):
+        async for _ in generator.stream("q", [_chunk("text")]):
+            pass

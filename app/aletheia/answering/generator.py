@@ -11,6 +11,7 @@ chunks. It keeps the stack runnable offline (demos, CI, local development) and l
 
 import re
 from collections.abc import AsyncIterator, Sequence
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -25,6 +26,10 @@ from aletheia.retrieval.search import RetrievedChunk
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+
+class GeneratorUnavailableError(RuntimeError):
+    """The generator cannot run at all (e.g. no credentials) — a configuration problem."""
 
 
 @dataclass(frozen=True)
@@ -103,16 +108,26 @@ class ClaudeGenerator:
     async def stream(
         self, question: str, chunks: Sequence[RetrievedChunk]
     ) -> AsyncIterator[GenerationEvent]:
-        async with self._client.beta.messages.stream(
-            model=self.name,
-            max_tokens=self._max_tokens,
-            system=SYSTEM_PROMPT,
-            messages=[user_message(question, chunks)],  # type: ignore[list-item]
-            # Thinking is adaptive (always on for this model); effort is the depth/cost dial.
-            output_config=self._output_config,
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
-        ) as stream:
+        async with AsyncExitStack() as stack:
+            try:
+                manager = self._client.beta.messages.stream(
+                    model=self.name,
+                    max_tokens=self._max_tokens,
+                    system=SYSTEM_PROMPT,
+                    messages=[user_message(question, chunks)],  # type: ignore[list-item]
+                    # Thinking is adaptive (always on for this model); effort is the dial.
+                    output_config=self._output_config,
+                    betas=[FALLBACK_BETA],
+                    fallbacks="default",
+                )
+                stream = await stack.enter_async_context(manager)
+            except anthropic.APIError:
+                raise  # HTTP-level errors: mapped by the API layer (401, 429, 5xx…)
+            except (anthropic.AnthropicError, TypeError) as exc:
+                # Raised before any request when the SDK resolves no credentials at all
+                # (it uses TypeError for that). Scoped to opening the stream on purpose.
+                message = "Anthropic credentials are not configured"
+                raise GeneratorUnavailableError(message) from exc
             async for event in stream:
                 if event.type != "content_block_delta":
                     continue

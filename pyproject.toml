@@ -23,6 +23,7 @@ dependencies = [
     "python-multipart>=0.0.18",
     "fastembed>=0.5",
     "anthropic>=1",
+    "prometheus-client>=0.21",
 ]
 
 [dependency-groups]

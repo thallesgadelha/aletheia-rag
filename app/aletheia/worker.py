@@ -15,11 +15,13 @@ from collections.abc import Sequence
 
 import aio_pika
 from aio_pika.abc import AbstractIncomingMessage
+from prometheus_client import start_http_server
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from aletheia.core.config import Settings, get_settings
 from aletheia.core.logging import configure_logging
+from aletheia.core.observability import INGEST_JOBS
 from aletheia.infra.database import create_engine, create_sessionmaker
 from aletheia.infra.messaging import declare_ingest_topology
 from aletheia.infra.storage import BlobStore, LocalBlobStore
@@ -65,12 +67,15 @@ class IngestHandler:
                 embedders=self._embedders,
             )
         except PermanentIngestError as exc:
+            INGEST_JOBS.labels("failed").inc()
             logger.warning("document failed", extra={**log, "reason": str(exc)})
             await message.ack()
         except Exception:
+            INGEST_JOBS.labels("dead_lettered").inc()
             logger.exception("job dead-lettered", extra=log)
             await message.reject(requeue=False)
         else:
+            INGEST_JOBS.labels(result.outcome.value).inc()
             logger.info(
                 "job done", extra={**log, "outcome": result.outcome, "chunks": result.chunks}
             )
@@ -78,6 +83,7 @@ class IngestHandler:
 
 
 async def run(settings: Settings, stop: asyncio.Event) -> None:
+    start_http_server(settings.worker_metrics_port)  # Prometheus scrape target
     engine = create_engine(settings)
     embedders = [
         await asyncio.to_thread(load_embedder, name, settings.model_cache_dir)

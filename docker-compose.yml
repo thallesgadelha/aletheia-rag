@@ -66,6 +66,12 @@ services:
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  web:
+    build: ./web
+    ports: ["${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+
   worker:
     build: .
     command: ["python", "-m", "aletheia.worker"]

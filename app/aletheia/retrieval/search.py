@@ -20,6 +20,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import bindparam, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aletheia.core.observability import RETRIEVAL_LATENCY
 from aletheia.infra.models import Chunk, Document
 from aletheia.ingestion.chunking import Strategy
 from aletheia.retrieval.embeddings import Embedder, get_model, passage_text
@@ -253,4 +254,7 @@ class Retriever:
             ]
             lap("rerank")
 
+        RETRIEVAL_LATENCY.labels(config.mode.value, str(config.rerank).lower()).observe(
+            sum(timings.values()) / 1000
+        )
         return SearchResult(chunks=chunks[: config.top_k], timings_ms=timings)

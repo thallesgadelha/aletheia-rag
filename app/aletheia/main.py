@@ -7,14 +7,16 @@ from contextlib import asynccontextmanager
 
 import aio_pika
 import anthropic
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from aletheia import __version__
 from aletheia.answering.generator import AnswerGenerator, ClaudeGenerator, ExtractiveGenerator
-from aletheia.api import ask, documents, health, search
+from aletheia.api import ask, documents, health, identity, search
 from aletheia.api.health import ReadinessCheck
 from aletheia.core.config import Settings, get_settings
 from aletheia.core.logging import configure_logging
+from aletheia.core.observability import RequestContextMiddleware
 from aletheia.infra.cache import check_redis, create_redis
 from aletheia.infra.database import check_database, create_engine, create_sessionmaker
 from aletheia.infra.messaging import check_rabbitmq, declare_ingest_topology
@@ -74,10 +76,13 @@ def create_app(
         version=__version__,
         lifespan=lifespan,
     )
+    app.add_middleware(RequestContextMiddleware)
+    app.add_route("/metrics", _metrics, include_in_schema=False)
     app.include_router(health.router)
     app.include_router(documents.router)
     app.include_router(search.router)
     app.include_router(ask.router)
+    app.include_router(identity.router)
     return app
 
 
@@ -105,3 +110,7 @@ def _build_generator(settings: Settings) -> AnswerGenerator:
         effort=settings.llm_effort,
         max_tokens=settings.llm_max_tokens,
     )
+
+
+async def _metrics(_: Request) -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Form, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
@@ -122,6 +122,47 @@ async def upload_document(
         outcome=registered.outcome,
         queued=registered.needs_processing,
     )
+
+
+class DocumentSummary(BaseModel):
+    id: uuid.UUID
+    title: str
+    source: str
+    external_id: str
+    status: str
+    error: str | None
+    updated_at: datetime
+
+
+@router.get("", response_model=list[DocumentSummary])
+async def list_documents(
+    request: Request,
+    principal: CurrentPrincipal,
+    source: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[DocumentSummary]:
+    """Documents this user may read, most recently updated first."""
+    stmt = select(Document).order_by(Document.updated_at.desc()).limit(limit)
+    if source:
+        stmt = stmt.where(Document.source == source)
+    async with reader_session(
+        request.app.state.sessionmaker,
+        tenant_id=principal.tenant_id,
+        user_id=principal.user_id,
+    ) as session:
+        docs = (await session.scalars(stmt)).all()
+    return [
+        DocumentSummary(
+            id=d.id,
+            title=d.title,
+            source=d.source,
+            external_id=d.external_id,
+            status=d.status,
+            error=d.error,
+            updated_at=d.updated_at,
+        )
+        for d in docs
+    ]
 
 
 @router.get("/{document_id}", response_model=DocumentView)

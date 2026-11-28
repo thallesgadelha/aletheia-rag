@@ -14,3 +14,5 @@ New ADRs are numbered sequentially and never rewritten — a later ADR supersede
 | [0007](0007-ingestion-pipeline.md) | Two-phase, idempotent, queue-driven ingestion; direct parsing libraries | Accepted (amends 0003) |
 | [0008](0008-retrieval.md) | Local embeddings, per-model HNSW indexes, hybrid search with RRF and reranking | Accepted |
 | [0009](0009-grounded-answers.md) | Grounded answers with Claude's native citations; grounding rules enforced in code | Accepted |
+| [0010](0010-web-client.md) | React SPA on the API's origin; types generated from OpenAPI | Accepted |
+| [0011](0011-observability.md) | Request IDs, structured access logs, Prometheus metrics with cost per tenant | Accepted |

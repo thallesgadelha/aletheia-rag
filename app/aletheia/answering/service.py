@@ -27,6 +27,7 @@ from aletheia.answering.generator import (
 )
 from aletheia.answering.pricing import cost_usd
 from aletheia.answering.prompt import NO_ANSWER
+from aletheia.core.observability import ANSWER_COST, ANSWER_TOKENS, ANSWERS
 from aletheia.infra.tenancy import reader_session
 from aletheia.retrieval.search import RetrievedChunk, Retriever, SearchConfig
 
@@ -53,6 +54,7 @@ class Source:
     char_start: int
     char_end: int
     score: float
+    content: str  # the chunk text, so clients can show the cited span in context
 
     @classmethod
     def from_chunk(cls, index: int, chunk: RetrievedChunk) -> "Source":
@@ -66,6 +68,7 @@ class Source:
             char_start=chunk.char_start,
             char_end=chunk.char_end,
             score=chunk.score,
+            content=chunk.content,
         )
 
 
@@ -231,6 +234,19 @@ async def answer_stream(
         done = AnswerDone(AnswerStatus.NOT_FOUND, NOT_FOUND_MESSAGE, [], usage, timings)
     else:
         done = AnswerDone(AnswerStatus.ANSWERED, "".join(parts).strip(), citations, usage, timings)
+
+    model = usage.model if usage else "none"
+    ANSWERS.labels(done.status, model).inc()
+    if usage:
+        for kind, n in (
+            ("input", usage.input_tokens),
+            ("output", usage.output_tokens),
+            ("cache_read", usage.cache_read_tokens),
+            ("cache_write", usage.cache_write_tokens),
+        ):
+            ANSWER_TOKENS.labels(usage.model, kind).inc(n)
+        if usage.cost_usd:
+            ANSWER_COST.labels(str(tenant_id), usage.model).inc(usage.cost_usd)
 
     # Metadata only: question text and answers stay out of logs (SECURITY.md, T7).
     logger.info(

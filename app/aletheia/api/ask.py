@@ -23,6 +23,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from aletheia.answering.generator import GeneratorUnavailableError
 from aletheia.answering.service import (
     AnswerCitation,
     AnswerCitationEvent,
@@ -78,8 +79,11 @@ def _search_config(request: Request, body: AskRequest) -> SearchConfig:
     )
 
 
-def _provider_error(exc: anthropic.APIError) -> HTTPException:
-    if isinstance(exc, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+def _provider_error(exc: anthropic.APIError | GeneratorUnavailableError) -> HTTPException:
+    if isinstance(
+        exc,
+        GeneratorUnavailableError | anthropic.AuthenticationError | anthropic.PermissionDeniedError,
+    ):
         return HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "answer generation is not configured (missing or invalid Anthropic credentials)",
@@ -103,7 +107,7 @@ async def ask(request: Request, principal: CurrentPrincipal, body: AskRequest) -
             question=body.question,
             search=config,
         )
-    except anthropic.APIError as exc:
+    except (anthropic.APIError, GeneratorUnavailableError) as exc:
         logger.warning("generation failed", extra={"error": type(exc).__name__})
         raise _provider_error(exc) from exc
     return AskResponse(
@@ -150,7 +154,7 @@ async def ask_stream(
                 search=config,
             ):
                 yield _encode(event)
-        except anthropic.APIError as exc:
+        except (anthropic.APIError, GeneratorUnavailableError) as exc:
             logger.warning("generation failed", extra={"error": type(exc).__name__})
             yield _sse("error", {"detail": _provider_error(exc).detail})
 

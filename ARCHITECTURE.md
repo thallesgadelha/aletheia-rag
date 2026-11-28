@@ -13,8 +13,8 @@
 | **Generation** | Prompt assembly, Claude with native citations, grounding rules, refusal, SSE | Built: `POST /v1/ask`, `POST /v1/ask/stream` ([ADR-0009](docs/adr/0009-grounded-answers.md)) |
 | **Evaluation** | Golden set, retrieval metrics, Ragas, CI regression gate | Golden set and retrieval benchmark built ([BENCHMARKS.md](BENCHMARKS.md)); Ragas and CI gate in week 3 |
 | **Redis** | Cache, rate limiting | Readiness check built |
-| **Observability** | JSON logs, traces, tokens, latency, cost per tenant | JSON logs built; rest week 4 |
-| **Web** (React) | Ask, citations panel, upload, evaluation dashboard | Week 4 |
+| **Observability** | Request IDs, JSON access logs, Prometheus metrics incl. cost per tenant | Built ([ADR-0011](docs/adr/0011-observability.md)); distributed tracing not in v1 |
+| **Web** (React) | Ask with streaming citations, search, upload, persona switcher | Built ([ADR-0010](docs/adr/0010-web-client.md)) |
 
 ## Request flows
 
@@ -57,6 +57,6 @@ POST /ask (user, tenant, groups)
 | `scripts/` | Corpus fetch, golden-set validation, later benchmarks |
 | `tests/` | Unit and integration tests |
 | `docs/` | Product brief, ADRs, evaluation guidelines |
-| `web/` | React UI (week 4) |
+| `web/` | React UI (Vite, TypeScript, Tailwind), served by nginx in Docker |
 
 Decisions: [docs/adr](docs/adr).

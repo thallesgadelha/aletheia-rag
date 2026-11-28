@@ -14,7 +14,8 @@ back to its source.
 ✅ Week 1 — multi-tenant schema with Row-Level Security, idempotent ingestion pipeline, 3 chunking strategies.
 ✅ Week 2 — local embeddings, hybrid retrieval with reranking, search API, ACL-aware benchmark tooling ([lexical baseline](BENCHMARKS.md); full matrix deferred).
 ✅ Week 3 — grounded answers with Claude's native citations, refusal rules, SSE streaming, cost per answer.
-🚧 Next: week 4 (observability, React UI, deploy). See the [roadmap](#roadmap).
+✅ Week 4 (part 1) — React UI with streaming citations and a persona switcher; request IDs and Prometheus metrics.
+🚧 Next: cloud deploy and demo video. See the [roadmap](#roadmap).
 
 ---
 
@@ -67,8 +68,9 @@ Requirements: Docker, [uv](https://docs.astral.sh/uv/).
 
 ```bash
 cp .env.example .env
-make up          # postgres (pgvector), redis, rabbitmq, migrations, api
-curl localhost:8000/health/ready
+make up          # postgres (pgvector), redis, rabbitmq, migrations, api, worker, web
+make ingest-corpus && make embed-corpus   # demo data (first run only)
+open http://localhost:8080                # the UI — pick a persona and ask
 ```
 
 Local development (API on the host, dependencies in Docker):
@@ -77,7 +79,9 @@ Local development (API on the host, dependencies in Docker):
 uv sync
 make deps        # only postgres, redis, rabbitmq
 make migrate
-make dev         # http://localhost:8000/docs
+make dev         # API on http://localhost:8000/docs
+make worker      # ingestion worker
+make web-dev     # UI on http://localhost:5173 (npm install --prefix web first)
 make check       # lint + types + unit tests
 ```
 
@@ -131,9 +135,12 @@ Results live in [BENCHMARKS.md](BENCHMARKS.md); none are reported until they are
 | 1 | Multi-tenant schema, RLS, ingestion pipeline, 3 chunking strategies | Corpus ingested idempotently |
 | 2 | Vector + lexical search, RRF, reranking, retrieval benchmark tooling | Search API; lexical baseline measured |
 | 3 | Grounded generation, citations, refusal, streaming, cost accounting | `/v1/ask` with verifiable citations |
-| 4 | Observability, React UI, cloud deploy, docs, demo video | Public demo |
+| 4 | React UI, observability, cloud deploy, docs, demo video | UI and metrics built; deploy pending |
 
 **Deferred to v1 completion** (long-running, run once on the finished system):
+
+- Parser-version-aware re-ingestion: idempotency keys on content hash only, so a parser
+  improvement (e.g. decoding `&amp;` in titles) does not reprocess unchanged files yet.
 
 - Full retrieval benchmark matrix: vector, hybrid and rerank configurations per strategy
   (`make benchmark`).

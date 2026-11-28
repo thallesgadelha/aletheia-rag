@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down deps migrate dev worker lint fmt types test test-integration check corpus golden-set ingest-corpus embed-corpus benchmark
+.PHONY: help up down deps migrate dev worker lint fmt types test test-integration check corpus golden-set ingest-corpus embed-corpus benchmark web-dev openapi
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -52,6 +52,13 @@ embed-corpus: ## Backfill embeddings for MODEL (default bge-small-en-v1.5) and b
 
 benchmark: ## Retrieval benchmark over the golden set; regenerates BENCHMARKS.md
 	uv run python scripts/benchmark_retrieval.py --models $(or $(MODELS),bge-small-en-v1.5)
+
+web-dev: ## Front-end dev server on :5173 (proxies /v1 to the API on :8000)
+	npm --prefix web run dev
+
+openapi: ## Regenerate web/openapi.json and the TypeScript API types
+	uv run python -c "import json; from aletheia.core.config import Settings; from aletheia.main import create_app; print(json.dumps(create_app(Settings()).openapi(), indent=1))" > web/openapi.json
+	npm --prefix web run gen:api
 
 golden-set: ## Validate the golden set (strict) and check sources against the corpus
 	uv run python scripts/validate_golden_set.py --strict --check-sources

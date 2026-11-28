@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("data/blobs")
     max_upload_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
     ingest_queue: str = Field(default="aletheia.ingest", pattern=r"^[\w.-]+$")
+    worker_metrics_port: int = Field(default=9100, ge=1, le=65535)
     worker_prefetch: int = Field(default=4, ge=1, le=64)
     parse_timeout_seconds: float = Field(default=60.0, gt=0)
     chunk_max_tokens: int = Field(default=256, ge=8)

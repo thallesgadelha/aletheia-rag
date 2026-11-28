@@ -15,14 +15,20 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY pyproject.toml uv.lock README.md LICENSE alembic.ini ./
 COPY app ./app
+# --reinstall-package: uv's cache keys a local project on pyproject.toml only, so without it a
+# code change under app/ could ship a stale wheel from the build cache.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --no-editable
+    uv sync --locked --no-dev --no-editable --reinstall-package aletheia-rag
 
 # ---------- runtime: no uv, no compilers, non-root
 FROM python:3.12-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PATH="/app/.venv/bin:$PATH"
+    PATH="/app/.venv/bin:$PATH" \
+    # The code in /app is not writable by the app user (on purpose); model downloads and
+    # library caches go to the models volume instead of $HOME/.cache.
+    HF_HOME=/var/lib/aletheia/models/.hf \
+    XDG_CACHE_HOME=/var/lib/aletheia/models/.cache
 RUN groupadd --system app && useradd --system --gid app --home /app app \
     && mkdir -p /var/lib/aletheia/blobs /var/lib/aletheia/models \
     && chown -R app:app /var/lib/aletheia
