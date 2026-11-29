@@ -165,20 +165,25 @@ class ClaudeGenerator:
 class ExtractiveGenerator:
     """Offline stand-in: quotes the passage sentence that best covers the question.
 
-    It refuses (``NO_ANSWER``) unless that sentence shares at least two content words with the
-    question *and* covers half of them — a crude relevance gate, but it turns "quote something
-    vaguely related" into "say you don't know", which is the behaviour the product promises.
+    It refuses (``NO_ANSWER``) unless that sentence shares at least three content words with the
+    question covering 40 % of them — or, for short questions, two words covering 60 %. A crude
+    relevance gate, but it turns "quote something vaguely related" into "say you don't know",
+    which is the behaviour the product promises.
+
+    Operating point chosen on the golden set (ADR-0013): against the first version (top 3,
+    ≥ 2 words and ≥ 50 %) it answers 2.5x more answerable questions *and* half as many
+    unanswerable ones.
     """
 
     name = "extractive"
-    MIN_OVERLAP = 2
-    MIN_COVERAGE = 0.5
+    CANDIDATES = 5
+    GATES = ((3, 0.4), (2, 0.6))  # (min shared content words, min coverage); any one suffices
 
     async def stream(
         self, question: str, chunks: Sequence[RetrievedChunk]
     ) -> AsyncIterator[GenerationEvent]:
         best: tuple[Alignment, int] | None = None
-        for index, chunk in enumerate(chunks[:3]):
+        for index, chunk in enumerate(chunks[: self.CANDIDATES]):
             found = best_sentence(question, chunk.content)
             if found and (
                 best is None
@@ -189,7 +194,7 @@ class ExtractiveGenerator:
                 )
             ):
                 best = (found, index)
-        if best is None or not best[0].supports(self.MIN_OVERLAP, self.MIN_COVERAGE):
+        if best is None or not any(best[0].supports(*gate) for gate in self.GATES):
             yield TextDelta(NO_ANSWER)
         else:
             found, index = best

@@ -1185,6 +1185,7 @@
     "enum": [
      "created",
      "updated",
+     "reprocess",
      "unchanged"
     ],
     "title": "Registration"

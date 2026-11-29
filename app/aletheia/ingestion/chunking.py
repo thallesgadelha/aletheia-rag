@@ -26,6 +26,10 @@ class Strategy(StrEnum):
     STRUCTURE = "structure"
 
 
+# Bump whenever a change alters chunk boundaries or text for the same input (ADR-0014).
+CHUNKER_VERSION = 1
+
+
 @dataclass(frozen=True)
 class ChunkingConfig:
     max_tokens: int = 256

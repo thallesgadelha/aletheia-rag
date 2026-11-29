@@ -6,6 +6,7 @@ need clean text. Offsets stored with each chunk refer to this normalized text.
 """
 
 import csv
+import html
 import io
 import re
 from collections.abc import Callable
@@ -13,6 +14,11 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from bs4 import BeautifulSoup, Tag
+
+# Bump whenever a change alters parser output (text or title) for existing input: documents
+# processed by an older version are re-processed on the next ingestion (ADR-0014).
+# 2: HTML entities in Markdown front-matter titles are decoded ("Templates &amp; Tools").
+PARSER_VERSION = 2
 
 
 class UnsupportedFormatError(ValueError):
@@ -109,7 +115,7 @@ def _parse_markdown(data: bytes, stem: str) -> tuple[str, str]:
     if match := _FRONT_MATTER.match(text):
         front = match.group("yaml") or match.group("toml") or ""
         if fm_title := _FM_TITLE.search(front):
-            title = fm_title.group("title")
+            title = html.unescape(fm_title.group("title"))
         text = text[match.end() :]
     text = _HTML_COMMENT.sub("", text)
     text = _SHORTCODE.sub("", text)  # Hugo shortcodes: drop the tags, keep wrapped content

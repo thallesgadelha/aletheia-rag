@@ -9,6 +9,8 @@ Used where the model cannot point at exact spans itself:
 import re
 from dataclasses import dataclass
 
+from aletheia.answering.injection import looks_like_instruction
+
 _WORD = re.compile(r"[^\W\d_]{3,}|\d+")
 _SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
 
@@ -64,12 +66,18 @@ def sentence_spans(passage: str) -> list[tuple[int, int]]:
 
 
 def best_sentence(text: str, passage: str) -> Alignment | None:
-    """The passage sentence sharing the most content words with ``text`` (ties: earliest)."""
+    """The passage sentence sharing the most content words with ``text`` (ties: earliest).
+
+    Sentences that address an AI assistant (planted instructions) are never candidates: they
+    can neither be quoted as an answer nor count as support for a claim.
+    """
     wanted = content_words(text)
     if not wanted:
         return None
     best: Alignment | None = None
     for start, end in sentence_spans(passage):
+        if looks_like_instruction(passage[start:end]):
+            continue
         overlap = len(wanted & content_words(passage[start:end]))
         if overlap and (best is None or overlap > best.overlap):
             best = Alignment(start, end, overlap, overlap / len(wanted))

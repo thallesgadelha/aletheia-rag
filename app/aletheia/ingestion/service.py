@@ -14,7 +14,7 @@ Two steps, so the API can answer fast and heavy work happens in a worker:
 import asyncio
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import PurePosixPath
@@ -26,8 +26,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from aletheia.infra.models import Chunk, Document, DocumentAcl, DocumentStatus, Group
 from aletheia.infra.storage import BlobStore, blob_key, sha256_hex
 from aletheia.infra.tenancy import ingest_session
-from aletheia.ingestion.chunking import ChunkDraft, ChunkingConfig, Strategy, chunk
+from aletheia.ingestion.chunking import (
+    CHUNKER_VERSION,
+    ChunkDraft,
+    ChunkingConfig,
+    Strategy,
+    chunk,
+)
 from aletheia.ingestion.parsing import (
+    PARSER_VERSION,
     ParsedDocument,
     ParseError,
     UnsupportedFormatError,
@@ -40,6 +47,15 @@ from aletheia.retrieval.indexing import embed_chunks
 logger = logging.getLogger(__name__)
 
 ALL_STRATEGIES: tuple[Strategy, ...] = tuple(Strategy)
+
+
+def pipeline_version(config: ChunkingConfig | None = None) -> str:
+    """Everything that determines a document's chunks besides its bytes (ADR-0014)."""
+    c = config or ChunkingConfig()
+    return (
+        f"parser-{PARSER_VERSION}.chunker-{CHUNKER_VERSION}"
+        f".max-{c.max_tokens}.ov-{c.overlap_tokens}"
+    )
 
 
 class EmptyAclError(ValueError):
@@ -66,6 +82,7 @@ class PermanentIngestError(Exception):
 class Registration(StrEnum):
     CREATED = "created"
     UPDATED = "updated"  # new content, or a previous attempt did not finish
+    REPROCESS = "reprocess"  # same content, processed by an older pipeline; still served
     UNCHANGED = "unchanged"
 
 
@@ -103,8 +120,14 @@ async def register_document(
     *,
     tenant_id: uuid.UUID,
     document: DocumentInput,
+    pipeline: str | None = None,
 ) -> Registered:
-    """Must run inside ``ingest_session`` for ``tenant_id``."""
+    """Must run inside ``ingest_session`` for ``tenant_id``.
+
+    ``pipeline`` is the running :func:`pipeline_version`: identical bytes processed by another
+    pipeline are re-processed, while the old chunks keep serving until the new ones are ready.
+    ``None`` skips the check (content hash only).
+    """
     if not document.acl:
         raise EmptyAclError("a document needs at least one group on its ACL")
     mime_type = mime_type_for(document.external_id)  # reject unsupported types before queueing
@@ -139,7 +162,9 @@ async def register_document(
         DocumentStatus.READY,
         DocumentStatus.FAILED,  # same bytes would fail the same way; retry via new content or DLQ
     ):
-        doc, outcome = existing, Registration.UNCHANGED
+        current = pipeline is None or existing.pipeline == pipeline
+        # A stale failure is retried too: the newer parser may succeed where the old one failed.
+        doc, outcome = existing, Registration.UNCHANGED if current else Registration.REPROCESS
     else:
         doc = existing
         doc.mime_type = mime_type
@@ -174,6 +199,7 @@ class ProcessOutcome(StrEnum):
     PROCESSED = "processed"
     ALREADY_DONE = "already_done"  # duplicate delivery
     SUPERSEDED = "superseded"  # a newer version was registered; its own job handles it
+    UNCHANGED_CHUNKS = "unchanged_chunks"  # re-processed; chunks and embeddings kept as they were
 
 
 @dataclass(frozen=True)
@@ -205,7 +231,8 @@ async def process_document(
         raise DocumentNotFoundError(str(job.document_id))
     if doc.content_hash != job.content_hash:
         return ProcessResult(ProcessOutcome.SUPERSEDED)
-    if doc.status == DocumentStatus.READY:
+    version = pipeline_version(config)
+    if doc.status == DocumentStatus.READY and doc.pipeline == version:
         return ProcessResult(ProcessOutcome.ALREADY_DONE)
 
     # CPU-bound and fed untrusted input: off the event loop, with a time limit.
@@ -216,7 +243,6 @@ async def process_document(
         timeout=parse_timeout,
     )
 
-    await session.execute(delete(Chunk).where(Chunk.document_id == doc.id))
     rows = [
         {
             "tenant_id": doc.tenant_id,
@@ -232,6 +258,14 @@ async def process_document(
         for strategy, ds in drafts.items()
         for ordinal, d in enumerate(ds)
     ]
+    counts = {s.value: len(ds) for s, ds in drafts.items()}
+    if await _same_chunks(session, doc.id, rows):
+        # Re-processing produced identical chunks (e.g. only the title changed): keep the rows
+        # and their embeddings — a parser bump must not cost a full re-embedding.
+        _mark_ready(doc, parsed, version)
+        return ProcessResult(ProcessOutcome.UNCHANGED_CHUNKS, counts)
+
+    await session.execute(delete(Chunk).where(Chunk.document_id == doc.id))
     if rows:
         inserted = await session.execute(
             insert(Chunk).returning(Chunk.id, Chunk.strategy, Chunk.content, Chunk.section),
@@ -250,14 +284,45 @@ async def process_document(
         ]
         for embedder in embedders:
             await embed_chunks(session, embedder, to_embed)
+    _mark_ready(doc, parsed, version)
+    return ProcessResult(ProcessOutcome.PROCESSED, counts)
+
+
+_CHUNK_KEY = ("strategy", "ordinal", "section", "content", "char_start", "char_end")
+
+
+async def _same_chunks(
+    session: AsyncSession, document_id: uuid.UUID, rows: Sequence[Mapping[str, object]]
+) -> bool:
+    existing = (
+        await session.execute(
+            select(
+                Chunk.strategy,
+                Chunk.ordinal,
+                Chunk.section,
+                Chunk.content,
+                Chunk.char_start,
+                Chunk.char_end,
+            ).where(Chunk.document_id == document_id)
+        )
+    ).all()
+    if not existing or len(existing) != len(rows):
+        return False
+    return {tuple(r) for r in existing} == {tuple(row[k] for k in _CHUNK_KEY) for row in rows}
+
+
+def _mark_ready(doc: Document, parsed: ParsedDocument, version: str) -> None:
     doc.title = parsed.title[:500]
     doc.status = DocumentStatus.READY
     doc.error = None
-    return ProcessResult(ProcessOutcome.PROCESSED, {s.value: len(ds) for s, ds in drafts.items()})
+    doc.pipeline = version
 
 
 async def _mark_failed(
-    sessionmaker: async_sessionmaker[AsyncSession], job: IngestJob, error: str
+    sessionmaker: async_sessionmaker[AsyncSession],
+    job: IngestJob,
+    error: str,
+    pipeline: str | None = None,
 ) -> None:
     try:
         async with ingest_session(sessionmaker, tenant_id=job.tenant_id) as session:
@@ -265,6 +330,7 @@ async def _mark_failed(
             if doc is not None and doc.content_hash == job.content_hash:
                 doc.status = DocumentStatus.FAILED
                 doc.error = error[:1000]
+                doc.pipeline = pipeline
     except Exception:
         logger.exception(
             "could not mark document failed", extra={"document_id": str(job.document_id)}
@@ -297,7 +363,9 @@ async def run_ingest_job(
             )
     except (ParseError, UnsupportedFormatError, TimeoutError) as exc:
         reason = "parsing timed out" if isinstance(exc, TimeoutError) else str(exc)
-        await _mark_failed(sessionmaker, job, reason)
+        # Recording the pipeline makes the failure final for this version: re-registering the
+        # same bytes is a no-op until the parser changes.
+        await _mark_failed(sessionmaker, job, reason, pipeline_version(config))
         raise PermanentIngestError(reason) from exc
     except Exception as exc:
         await _mark_failed(sessionmaker, job, f"internal error: {type(exc).__name__}")

@@ -196,6 +196,11 @@ class Retriever:
         return sorted(self._embedders)
 
     @property
+    def embedders(self) -> list[Embedder]:
+        """The loaded embedders, e.g. to embed new documents with the same models."""
+        return list(self._embedders.values())
+
+    @property
     def can_rerank(self) -> bool:
         return self._reranker is not None
 

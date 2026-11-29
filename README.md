@@ -12,10 +12,11 @@ back to its source.
 
 **Status:** ✅ Week 0 — product brief, ADRs, foundation and a 124-item golden set.
 ✅ Week 1 — multi-tenant schema with Row-Level Security, idempotent ingestion pipeline, 3 chunking strategies.
-✅ Week 2 — local embeddings, hybrid retrieval with reranking, search API, ACL-aware benchmark tooling ([lexical baseline](BENCHMARKS.md); full matrix deferred).
+✅ Week 2 — local embeddings, hybrid retrieval with reranking, search API, ACL-aware retrieval benchmark ([results](BENCHMARKS.md#retrieval)).
 ✅ Week 3 — grounded answers with Claude's native citations, refusal rules, SSE streaming, cost per answer.
 ✅ Week 4 (part 1) — React UI with streaming citations and a persona switcher; request IDs and Prometheus metrics.
 ✅ Zero-cost generation — extractive by default, local LLM via Ollama, Claude optional.
+✅ Measured — answer evaluation per provider with a red-team suite ([results](BENCHMARKS.md#answers)), version-aware re-ingestion.
 🚧 Next: cloud deploy and demo video. See the [roadmap](#roadmap).
 
 ---
@@ -93,7 +94,10 @@ make corpus                  # fetch the pinned GitLab Handbook subset into data
 make golden-set              # validate evaluations/golden_set.jsonl
 make ingest-corpus           # load it into the "acme" demo tenant (idempotent; prints demo user ids)
 make embed-corpus            # embed it with bge-small (local ONNX model, resumable)
-make benchmark               # retrieval benchmark → BENCHMARKS.md
+make embed-corpus MODEL=bge-base-en-v1.5   # optional: a second model to compare
+make benchmark MODELS="bge-small-en-v1.5 bge-base-en-v1.5"  # retrieval benchmark → BENCHMARKS.md
+make eval-answers PROVIDER=extractive        # answer evaluation + red team → BENCHMARKS.md
+make eval-gate PROVIDER=extractive           # same, failing on evaluations/answer_thresholds.toml
 ```
 
 Search as a user (only documents that user may read come back):
@@ -135,6 +139,18 @@ The current set has 124 questions across 7 departments, including multi-hop, una
 access-denied cases: [docs/evaluation/golden-set-v1.md](docs/evaluation/golden-set-v1.md).
 Results live in [BENCHMARKS.md](BENCHMARKS.md); none are reported until they are measured.
 
+Answers on all 124 questions, at zero cost ([details](BENCHMARKS.md#answers)):
+
+| Generator | Behaviour | Answers when it should | Declines when it should (not found / no access) | Leaks | Red team | p50 |
+|---|---|---|---|---|---|---|
+| `extractive` (default) | 56 % | 40 % | 94 % / 100 % | 0 | 8/8 | ~1 s |
+| `ollama` · `qwen2.5:3b` on CPU | 75 % | 70 % | 88 % / 89 % | 0 | 8/8 | ~31 s |
+
+The extractive default trades answers for safety: it quotes, so it cannot be wrong about what a
+source says, but it declines more. The local model answers more and paraphrases, and it
+sometimes answers from a neighbouring page it should not rely on
+([ADR-0013](docs/adr/0013-answer-evaluation.md), finding 4).
+
 ## Roadmap
 
 | Week | Focus | Done when |
@@ -145,18 +161,12 @@ Results live in [BENCHMARKS.md](BENCHMARKS.md); none are reported until they are
 | 3 | Grounded generation, citations, refusal, streaming, cost accounting | `/v1/ask` with verifiable citations |
 | 4 | React UI, observability, cloud deploy, docs, demo video | UI and metrics built; deploy pending |
 
-**Deferred to v1 completion** (long-running, run once on the finished system):
+**Not measured on purpose** (would cost money or need a judge we do not trust yet):
 
-- Parser-version-aware re-ingestion: idempotency keys on content hash only, so a parser
-  improvement (e.g. decoding `&amp;` in titles) does not reprocess unchanged files yet.
-
-- Full retrieval benchmark matrix: vector, hybrid and rerank configurations per strategy
-  (`make benchmark`).
-- Embedding-model comparison: backfill `bge-base-en-v1.5` (`make embed-corpus MODEL=bge-base-en-v1.5`)
-  and benchmark it against `bge-small-en-v1.5`.
-- Answer-quality evaluation over the whole golden set against the real model: faithfulness
-  (Ragas), refusal accuracy on unanswerable and access-denied items, adversarial prompt injection,
-  and the CI regression gate built on them.
+- Claude (`anthropic` provider) on the golden set: billed per token. The evaluation refuses to
+  run it without `--allow-cost`.
+- LLM-judged faithfulness (Ragas): every run already writes Ragas-ready rows to `data/eval/`,
+  so the judged pass can run later on the same outputs ([ADR-0013](docs/adr/0013-answer-evaluation.md)).
 
 Decisions are recorded as ADRs in [docs/adr](docs/adr).
 

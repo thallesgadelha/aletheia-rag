@@ -19,6 +19,7 @@ from aletheia.infra.messaging import declare_ingest_topology, publish_ingest_job
 from aletheia.infra.models import Chunk, Document, DocumentStatus
 from aletheia.infra.storage import LocalBlobStore
 from aletheia.infra.tenancy import ingest_session, reader_session
+from aletheia.ingestion.chunking import ChunkingConfig
 from aletheia.ingestion.parsing import UnsupportedFormatError
 from aletheia.ingestion.service import (
     DocumentInput,
@@ -29,10 +30,12 @@ from aletheia.ingestion.service import (
     Registered,
     Registration,
     UnknownGroupsError,
+    pipeline_version,
     register_document,
     run_ingest_job,
 )
 from aletheia.main import create_app
+from aletheia.retrieval.embeddings import HashingEmbedder
 from aletheia.worker import IngestHandler
 
 pytestmark = pytest.mark.integration
@@ -71,7 +74,11 @@ async def acme(
 
 
 async def _register(
-    acme: Acme, data: bytes, acl: list[str] | None = None, name: str = "deal.md"
+    acme: Acme,
+    data: bytes,
+    acl: list[str] | None = None,
+    name: str = "deal.md",
+    pipeline: str | None = None,
 ) -> Registered:
     async with ingest_session(acme.sessionmaker, tenant_id=acme.tenant_id) as s:
         return await register_document(
@@ -84,6 +91,7 @@ async def _register(
                 data=data,
                 acl=acl if acl is not None else ["sales"],
             ),
+            pipeline=pipeline,
         )
 
 
@@ -135,6 +143,65 @@ async def test_identical_bytes_are_a_no_op(acme: Acme) -> None:
     assert again.outcome is Registration.UNCHANGED
     assert not again.needs_processing
     assert await _chunks(acme) == before
+
+
+async def _stale(acme: Acme, document_id: uuid.UUID) -> None:
+    """Pretend an older pipeline produced this document's chunks."""
+    async with ingest_session(acme.sessionmaker, tenant_id=acme.tenant_id) as s:
+        doc = await s.get(Document, document_id)
+        assert doc is not None
+        doc.pipeline = "parser-1.chunker-1.max-256.ov-32"
+
+
+async def _embedding_ids(acme: Acme) -> set[uuid.UUID]:
+    async with ingest_session(acme.sessionmaker, tenant_id=acme.tenant_id) as s:
+        rows = await s.execute(text("SELECT chunk_id FROM chunk_embeddings"))
+        return {r[0] for r in rows.all()}
+
+
+async def test_processing_records_the_pipeline_and_same_pipeline_is_a_no_op(acme: Acme) -> None:
+    current = pipeline_version()
+    first = await _register(acme, V1, pipeline=current)
+    await run_ingest_job(acme.sessionmaker, acme.blobs, _job(acme, first))
+    async with ingest_session(acme.sessionmaker, tenant_id=acme.tenant_id) as s:
+        doc = await s.get(Document, first.document_id)
+        assert doc is not None and doc.pipeline == current
+
+    again = await _register(acme, V1, pipeline=current)
+    assert again.outcome is Registration.UNCHANGED
+
+
+async def test_stale_pipeline_reprocesses_and_keeps_identical_chunks_and_embeddings(
+    acme: Acme,
+) -> None:
+    first = await _register(acme, V1)
+    await run_ingest_job(
+        acme.sessionmaker, acme.blobs, _job(acme, first), embedders=[HashingEmbedder()]
+    )
+    embedded = await _embedding_ids(acme)
+    await _stale(acme, first.document_id)
+
+    again = await _register(acme, V1, pipeline=pipeline_version())
+    async with ingest_session(acme.sessionmaker, tenant_id=acme.tenant_id) as s:
+        served = await s.get(Document, first.document_id)
+        assert served is not None and served.status == DocumentStatus.READY  # still served
+    result = await run_ingest_job(acme.sessionmaker, acme.blobs, _job(acme, again))
+
+    assert again.outcome is Registration.REPROCESS and again.needs_processing
+    assert result.outcome is ProcessOutcome.UNCHANGED_CHUNKS
+    assert await _embedding_ids(acme) == embedded  # nothing to re-embed
+
+
+async def test_changed_chunking_settings_rebuild_the_chunks(acme: Acme) -> None:
+    first = await _register(acme, V1)
+    await run_ingest_job(acme.sessionmaker, acme.blobs, _job(acme, first))
+    smaller = ChunkingConfig(max_tokens=8, overlap_tokens=2)
+
+    again = await _register(acme, V1, pipeline=pipeline_version(smaller))
+    result = await run_ingest_job(acme.sessionmaker, acme.blobs, _job(acme, again), config=smaller)
+
+    assert again.outcome is Registration.REPROCESS
+    assert result.outcome is ProcessOutcome.PROCESSED
 
 
 async def test_new_version_replaces_chunks(acme: Acme) -> None:

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down deps migrate dev worker lint fmt types test test-integration check corpus golden-set ingest-corpus embed-corpus benchmark web-dev openapi
+.PHONY: help up down deps migrate dev worker lint fmt types test test-integration check corpus golden-set ingest-corpus embed-corpus benchmark eval-answers eval-gate reprocess-stale web-dev openapi
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -52,6 +52,15 @@ embed-corpus: ## Backfill embeddings for MODEL (default bge-small-en-v1.5) and b
 
 benchmark: ## Retrieval benchmark over the golden set; regenerates BENCHMARKS.md
 	uv run python scripts/benchmark_retrieval.py --models $(or $(MODELS),bge-small-en-v1.5)
+
+eval-answers: ## Answer evaluation + red team (PROVIDER=extractive|ollama); regenerates BENCHMARKS.md
+	uv run python scripts/evaluate_answers.py --provider $(or $(PROVIDER),extractive)
+
+eval-gate: ## Answer evaluation that fails on a threshold breach (evaluations/answer_thresholds.toml)
+	uv run python scripts/evaluate_answers.py --provider $(or $(PROVIDER),extractive) --gate
+
+reprocess-stale: ## Queue documents processed by an older parser/chunker version (ADR-0014)
+	uv run python scripts/reprocess_stale.py
 
 web-dev: ## Front-end dev server on :5173 (proxies /v1 to the API on :8000)
 	npm --prefix web run dev

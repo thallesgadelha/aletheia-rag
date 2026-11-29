@@ -53,7 +53,8 @@ stable preamble (e.g. a tenant glossary) is added.
 - Answers stream with live citations (`POST /v1/ask/stream`, SSE) or return in one JSON body
   (`POST /v1/ask`), with token usage and cost per answer.
 - Every test runs without paid calls (scripted generators; real SDK event types for the adapter).
-  The behavioural evaluation — faithfulness, refusal accuracy and adversarial injection on the
-  golden set — runs against the real model at v1 completion (deferred list in the README).
+  The behavioural evaluation (refusal accuracy, citation checks, adversarial injection) runs on
+  the golden set for the free providers ([ADR-0013](0013-answer-evaluation.md)). Claude is left
+  out on purpose because it is billed; the script refuses it without `--allow-cost`.
 - Cost per answer is visible from day one; at `medium` effort, Opus 5.5 pricing is $4 / $20 per
   million input / output tokens.

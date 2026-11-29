@@ -5,7 +5,9 @@
 
 Provisions the tenant, one group per access group in evaluations/corpus.toml and one demo
 user per persona, then registers and processes every Markdown page. Idempotent: a second run
-reports every document as unchanged and writes nothing.
+reports every document as unchanged and writes nothing. After a parser or chunker change
+(ADR-0014) documents are re-processed; those whose chunks come out identical keep their chunks
+and embeddings.
 """
 
 import argparse
@@ -29,6 +31,8 @@ from aletheia.ingestion.service import (
     DocumentInput,
     IngestJob,
     PermanentIngestError,
+    ProcessOutcome,
+    pipeline_version,
     register_document,
     run_ingest_job,
 )
@@ -69,6 +73,7 @@ async def main() -> None:
     sessionmaker = create_sessionmaker(engine)
     blob_store = LocalBlobStore(settings.storage_dir)
     config = ChunkingConfig(settings.chunk_max_tokens, settings.chunk_overlap_tokens)
+    pipeline = pipeline_version(config)
 
     async with engine.begin() as conn:
         tenant_id = await ensure_tenant(conn, args.tenant, args.tenant_name)
@@ -104,6 +109,7 @@ async def main() -> None:
                         data=await asyncio.to_thread(path.read_bytes),
                         acl=[group],
                     ),
+                    pipeline=pipeline,
                 )
             if not registered.needs_processing:
                 return "unchanged"
@@ -113,10 +119,12 @@ async def main() -> None:
                 content_hash=registered.content_hash,
             )
             try:
-                await run_ingest_job(sessionmaker, blob_store, job, config=config)
+                result = await run_ingest_job(sessionmaker, blob_store, job, config=config)
             except PermanentIngestError as exc:
                 failures.append((external_id, str(exc)))
                 return "failed"
+            if result.outcome is ProcessOutcome.UNCHANGED_CHUNKS:
+                return "reprocessed, chunks kept"
             return registered.outcome.value
 
     started = time.perf_counter()
@@ -146,8 +154,15 @@ async def main() -> None:
     await engine.dispose()
 
     print(f"tenant {args.tenant} ({tenant_id}) — {len(files)} documents in {elapsed:.1f}s")
-    for outcome in ("created", "updated", "unchanged", "failed"):
-        print(f"  {outcome:<10} {outcomes.get(outcome, 0)}")
+    for outcome in (
+        "created",
+        "updated",
+        "reprocess",
+        "reprocessed, chunks kept",
+        "unchanged",
+        "failed",
+    ):
+        print(f"  {outcome:<25} {outcomes.get(outcome, 0)}")
     reasons = Counter(reason for _, reason in failures)
     for reason, n in reasons.most_common():
         print(f"    {n:>4} x {reason}")

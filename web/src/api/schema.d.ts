@@ -400,7 +400,7 @@ export interface components {
          * Registration
          * @enum {string}
          */
-        Registration: "created" | "updated" | "unchanged";
+        Registration: "created" | "updated" | "reprocess" | "unchanged";
         /**
          * SearchMode
          * @enum {string}

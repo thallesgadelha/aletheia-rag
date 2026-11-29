@@ -136,6 +136,9 @@ class Document(Base):
     title: Mapped[str] = mapped_column(Text)
     mime_type: Mapped[str] = mapped_column(String(127))
     content_hash: Mapped[str] = mapped_column(String(64))
+    # Parser/chunker version and chunking settings that produced the current chunks (NULL: not
+    # processed yet). A mismatch with the running pipeline means the chunks are stale.
+    pipeline: Mapped[str | None] = mapped_column(String(64))
     byte_size: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(16), server_default=DocumentStatus.PENDING.value)
     error: Mapped[str | None] = mapped_column(Text)

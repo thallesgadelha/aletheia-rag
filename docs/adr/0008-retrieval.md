@@ -33,16 +33,29 @@ questions rarely satisfy in one chunk. (The rewrite re-parses stemmed lexemes wi
 configuration; re-stemming with `english` silently broke matches — caught by a test.)
 Optional cross-encoder reranking re-scores the head of the fused list (`rerank_candidates`,
 default 20): on CPU it costs ~25 ms per pair — reranking all ~100 fused candidates took 2.5 s,
-while hybrid retrieval without it takes ~50 ms. The cut-off's effect on recall is part of the
-deferred benchmark.
+while hybrid retrieval without it takes ~50 ms.
 
 ## Consequences
 
 - Retrieval works offline and in CI (tests use a deterministic hashing embedder; no downloads).
 - New models or strategies are a backfill (`make embed-corpus MODEL=...`), never a migration.
-- Embedding the full corpus on CPU is slow (≈25 min for bge-small over 79k chunks, ~3× more for
-  bge-base). Acceptable for a portfolio corpus; a GPU or hosted model is the production answer.
-- **Measured so far:** lexical baseline Recall@10 **0.756** with structure-aware chunking, zero
-  leaked chunks on access-denied items ([BENCHMARKS.md](../../BENCHMARKS.md)). The full matrix
-  (vector, hybrid, rerank, model comparison) runs once v1 is feature-complete — see the deferred
-  work list in the README.
+- Embedding the full corpus on CPU is slow: ≈25 min for bge-small over 79k chunks, and about
+  4× that for bge-base (67k chunks in 92 min, 12 chunks/s). Acceptable for a portfolio corpus;
+  a GPU or hosted model is the production answer.
+- **Measured** (2026-11-29, 21 configurations, [BENCHMARKS.md](../../BENCHMARKS.md)):
+  - Zero leaked chunks on access-denied items in every configuration.
+  - Every dense configuration beats the lexical baseline (Recall@10 0.711–0.756) by 7 to 15
+    points.
+  - The cross-encoder is what improves *ranking*: on structure chunks with bge-base, MRR@10 goes
+    from 0.781 to 0.847, for ~1 s more at p95. Recall@10 barely moves, because it reorders the
+    head it was given.
+  - Hybrid is not always better than vector alone on recall (fixed chunks, bge-small: 0.824
+    against 0.880). The lexical list adds noise on long fixed windows; RRF mostly helps MRR.
+  - bge-base ranks better than bge-small (vector MRR 0.765–0.784 against 0.691–0.737) but finds
+    fewer multi-hop sources (Recall@10 0.646–0.674 against 0.757–0.771).
+  - With 90 answerable items, one item is 1.1 points: Recall@10 differences under ~3 points
+    between the top configurations are noise.
+  - The shipped default (structure · hybrid · bge-small · rerank) reaches Recall@10 0.846 and
+    MRR@10 0.802. The same pipeline with bge-base reaches 0.878 and 0.847, at the cost of 4×
+    slower ingestion and twice the vector storage. The default stays bge-small for now; the
+    comparison is a backfill away for anyone who wants the gain.

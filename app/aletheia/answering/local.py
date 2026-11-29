@@ -26,6 +26,7 @@ from aletheia.answering.generator import (
     TextDelta,
     absolute_citation,
 )
+from aletheia.answering.injection import redact_instructions
 from aletheia.answering.markers import Marker, MarkerParser, Text
 from aletheia.answering.prompt import NO_ANSWER
 from aletheia.retrieval.search import RetrievedChunk
@@ -62,7 +63,7 @@ def local_user_message(question: str, chunks: Sequence[RetrievedChunk]) -> str:
         section = f' section="{_fence(chunk.section)}"' if chunk.section else ""
         parts.append(
             f'<source id="{number}" title="{_fence(chunk.title)}"{section}>\n'
-            f"{_fence(chunk.content)}\n</source>"
+            f"{_fence(redact_instructions(chunk.content))}\n</source>"
         )
     parts.append(f"Question: {question}")
     return "\n\n".join(parts)

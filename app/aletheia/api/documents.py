@@ -13,12 +13,14 @@ from aletheia.api.auth import CurrentPrincipal
 from aletheia.infra.messaging import publish_ingest_job
 from aletheia.infra.models import Chunk, Document, Group, GroupMembership
 from aletheia.infra.tenancy import ingest_session, reader_session
+from aletheia.ingestion.chunking import ChunkingConfig
 from aletheia.ingestion.parsing import UnsupportedFormatError
 from aletheia.ingestion.service import (
     DocumentInput,
     IngestJob,
     Registration,
     UnknownGroupsError,
+    pipeline_version,
     register_document,
 )
 
@@ -98,6 +100,11 @@ async def upload_document(
                 tenant_id=principal.tenant_id,
                 document=DocumentInput(
                     source=UPLOAD_SOURCE, external_id=filename, data=data, acl=acl_groups
+                ),
+                pipeline=pipeline_version(
+                    ChunkingConfig(
+                        state.settings.chunk_max_tokens, state.settings.chunk_overlap_tokens
+                    )
                 ),
             )
         except UnsupportedFormatError as exc:

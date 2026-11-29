@@ -1,0 +1,463 @@
+{
+  "meta": {
+    "date": "2026-11-29",
+    "git_sha": "8a48c3d-dirty",
+    "corpus_commit": "3f489816f1fcde506cae1427b280d744ab382621",
+    "golden_sha": "2e70d044cd25",
+    "answerable_items": 90,
+    "access_denied_items": 18,
+    "models": [
+      "bge-small-en-v1.5",
+      "bge-base-en-v1.5"
+    ],
+    "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "chunking": {
+      "max_tokens": 256,
+      "overlap": 32
+    },
+    "machine": "x86_64 \u00b7 Linux \u00b7 Python 3.12.3"
+  },
+  "results": [
+    {
+      "config": "fixed \u00b7 lexical",
+      "strategy": "fixed",
+      "mode": "lexical",
+      "model": null,
+      "rerank": false,
+      "recall_at_5": 0.5518518518518518,
+      "recall_at_10": 0.7111111111111111,
+      "mrr_at_10": 0.5036816578483245,
+      "ndcg_at_10": 0.526073511134926,
+      "multi_hop_recall_at_10": 0.6666666666666666,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 65.22523600142449,
+      "p95_ms": 236.83993099984946,
+      "by_category_recall_at_10": {
+        "factual": 0.7073170731707317,
+        "multi_hop": 0.6666666666666666,
+        "procedural": 0.76
+      }
+    },
+    {
+      "config": "fixed \u00b7 vector \u00b7 bge-small-en-v1.5",
+      "strategy": "fixed",
+      "mode": "vector",
+      "model": "bge-small-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.7962962962962964,
+      "recall_at_10": 0.8796296296296297,
+      "mrr_at_10": 0.6914285714285714,
+      "ndcg_at_10": 0.7169885656233832,
+      "multi_hop_recall_at_10": 0.7569444444444445,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 13.978276998386718,
+      "p95_ms": 19.84903300035512,
+      "by_category_recall_at_10": {
+        "factual": 0.9024390243902439,
+        "multi_hop": 0.7569444444444445,
+        "procedural": 0.96
+      }
+    },
+    {
+      "config": "fixed \u00b7 hybrid \u00b7 bge-small-en-v1.5",
+      "strategy": "fixed",
+      "mode": "hybrid",
+      "model": "bge-small-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.7851851851851852,
+      "recall_at_10": 0.8240740740740742,
+      "mrr_at_10": 0.7319444444444444,
+      "ndcg_at_10": 0.7283386608868933,
+      "multi_hop_recall_at_10": 0.7569444444444445,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 80.53467200079467,
+      "p95_ms": 261.4520269999048,
+      "by_category_recall_at_10": {
+        "factual": 0.8536585365853658,
+        "multi_hop": 0.7569444444444445,
+        "procedural": 0.84
+      }
+    },
+    {
+      "config": "fixed \u00b7 hybrid \u00b7 bge-small-en-v1.5 \u00b7 rerank",
+      "strategy": "fixed",
+      "mode": "hybrid",
+      "model": "bge-small-en-v1.5",
+      "rerank": true,
+      "recall_at_5": 0.8240740740740742,
+      "recall_at_10": 0.8740740740740741,
+      "mrr_at_10": 0.7675396825396825,
+      "ndcg_at_10": 0.7646786100028155,
+      "multi_hop_recall_at_10": 0.7777777777777778,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 823.6969050049083,
+      "p95_ms": 1403.549820999615,
+      "by_category_recall_at_10": {
+        "factual": 0.9024390243902439,
+        "multi_hop": 0.7777777777777778,
+        "procedural": 0.92
+      }
+    },
+    {
+      "config": "fixed \u00b7 vector \u00b7 bge-base-en-v1.5",
+      "strategy": "fixed",
+      "mode": "vector",
+      "model": "bge-base-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.8296296296296297,
+      "recall_at_10": 0.85,
+      "mrr_at_10": 0.7839814814814815,
+      "ndcg_at_10": 0.7652330235815421,
+      "multi_hop_recall_at_10": 0.6458333333333334,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 27.390344002924394,
+      "p95_ms": 35.61617100058356,
+      "by_category_recall_at_10": {
+        "factual": 0.9512195121951219,
+        "multi_hop": 0.6458333333333334,
+        "procedural": 0.88
+      }
+    },
+    {
+      "config": "fixed \u00b7 hybrid \u00b7 bge-base-en-v1.5",
+      "strategy": "fixed",
+      "mode": "hybrid",
+      "model": "bge-base-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.7722222222222223,
+      "recall_at_10": 0.8388888888888889,
+      "mrr_at_10": 0.7229409171075838,
+      "ndcg_at_10": 0.725722222413975,
+      "multi_hop_recall_at_10": 0.6875,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 96.71040999819525,
+      "p95_ms": 262.28703900414985,
+      "by_category_recall_at_10": {
+        "factual": 0.9024390243902439,
+        "multi_hop": 0.6875,
+        "procedural": 0.88
+      }
+    },
+    {
+      "config": "fixed \u00b7 hybrid \u00b7 bge-base-en-v1.5 \u00b7 rerank",
+      "strategy": "fixed",
+      "mode": "hybrid",
+      "model": "bge-base-en-v1.5",
+      "rerank": true,
+      "recall_at_5": 0.8277777777777777,
+      "recall_at_10": 0.8777777777777778,
+      "mrr_at_10": 0.7788095238095238,
+      "ndcg_at_10": 0.7684248778670286,
+      "multi_hop_recall_at_10": 0.7083333333333334,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 831.3941840024199,
+      "p95_ms": 1406.8545129994163,
+      "by_category_recall_at_10": {
+        "factual": 0.9512195121951219,
+        "multi_hop": 0.7083333333333334,
+        "procedural": 0.92
+      }
+    },
+    {
+      "config": "recursive \u00b7 lexical",
+      "strategy": "recursive",
+      "mode": "lexical",
+      "model": null,
+      "rerank": false,
+      "recall_at_5": 0.6018518518518519,
+      "recall_at_10": 0.7240740740740741,
+      "mrr_at_10": 0.4949647266313933,
+      "ndcg_at_10": 0.528195622898215,
+      "multi_hop_recall_at_10": 0.6319444444444444,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 61.60487200395437,
+      "p95_ms": 221.26006000326015,
+      "by_category_recall_at_10": {
+        "factual": 0.7560975609756098,
+        "multi_hop": 0.6319444444444444,
+        "procedural": 0.76
+      }
+    },
+    {
+      "config": "recursive \u00b7 vector \u00b7 bge-small-en-v1.5",
+      "strategy": "recursive",
+      "mode": "vector",
+      "model": "bge-small-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.812962962962963,
+      "recall_at_10": 0.8611111111111112,
+      "mrr_at_10": 0.7357539682539682,
+      "ndcg_at_10": 0.7398532539354357,
+      "multi_hop_recall_at_10": 0.7708333333333334,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 15.094475995283574,
+      "p95_ms": 20.188930997392163,
+      "by_category_recall_at_10": {
+        "factual": 0.9024390243902439,
+        "multi_hop": 0.7708333333333334,
+        "procedural": 0.88
+      }
+    },
+    {
+      "config": "recursive \u00b7 hybrid \u00b7 bge-small-en-v1.5",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "model": "bge-small-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.8018518518518519,
+      "recall_at_10": 0.8574074074074075,
+      "mrr_at_10": 0.7390740740740741,
+      "ndcg_at_10": 0.7440744342569434,
+      "multi_hop_recall_at_10": 0.7986111111111112,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 76.76712700049393,
+      "p95_ms": 242.71134800073924,
+      "by_category_recall_at_10": {
+        "factual": 0.926829268292683,
+        "multi_hop": 0.7986111111111112,
+        "procedural": 0.8
+      }
+    },
+    {
+      "config": "recursive \u00b7 hybrid \u00b7 bge-small-en-v1.5 \u00b7 rerank",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "model": "bge-small-en-v1.5",
+      "rerank": true,
+      "recall_at_5": 0.8462962962962963,
+      "recall_at_10": 0.8740740740740741,
+      "mrr_at_10": 0.8186243386243386,
+      "ndcg_at_10": 0.8006528004436407,
+      "multi_hop_recall_at_10": 0.7777777777777778,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 747.5879220000934,
+      "p95_ms": 1393.2949950030888,
+      "by_category_recall_at_10": {
+        "factual": 0.9512195121951219,
+        "multi_hop": 0.7777777777777778,
+        "procedural": 0.84
+      }
+    },
+    {
+      "config": "recursive \u00b7 vector \u00b7 bge-base-en-v1.5",
+      "strategy": "recursive",
+      "mode": "vector",
+      "model": "bge-base-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.7944444444444444,
+      "recall_at_10": 0.8333333333333334,
+      "mrr_at_10": 0.775462962962963,
+      "ndcg_at_10": 0.7589627695311588,
+      "multi_hop_recall_at_10": 0.6666666666666666,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 28.5125739974319,
+      "p95_ms": 36.332085997855756,
+      "by_category_recall_at_10": {
+        "factual": 0.8536585365853658,
+        "multi_hop": 0.6666666666666666,
+        "procedural": 0.96
+      }
+    },
+    {
+      "config": "recursive \u00b7 hybrid \u00b7 bge-base-en-v1.5",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "model": "bge-base-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.8074074074074075,
+      "recall_at_10": 0.8666666666666667,
+      "mrr_at_10": 0.7512477954144621,
+      "ndcg_at_10": 0.7557509060074105,
+      "multi_hop_recall_at_10": 0.75,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 91.73097400343977,
+      "p95_ms": 254.138508993492,
+      "by_category_recall_at_10": {
+        "factual": 0.926829268292683,
+        "multi_hop": 0.75,
+        "procedural": 0.88
+      }
+    },
+    {
+      "config": "recursive \u00b7 hybrid \u00b7 bge-base-en-v1.5 \u00b7 rerank",
+      "strategy": "recursive",
+      "mode": "hybrid",
+      "model": "bge-base-en-v1.5",
+      "rerank": true,
+      "recall_at_5": 0.8277777777777777,
+      "recall_at_10": 0.8722222222222222,
+      "mrr_at_10": 0.82,
+      "ndcg_at_10": 0.7986272621457647,
+      "multi_hop_recall_at_10": 0.7291666666666666,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 802.4143279981217,
+      "p95_ms": 1266.3422219993663,
+      "by_category_recall_at_10": {
+        "factual": 0.926829268292683,
+        "multi_hop": 0.7291666666666666,
+        "procedural": 0.92
+      }
+    },
+    {
+      "config": "structure \u00b7 lexical",
+      "strategy": "structure",
+      "mode": "lexical",
+      "model": null,
+      "rerank": false,
+      "recall_at_5": 0.5907407407407407,
+      "recall_at_10": 0.7555555555555555,
+      "mrr_at_10": 0.5272134038800705,
+      "ndcg_at_10": 0.559011033133422,
+      "multi_hop_recall_at_10": 0.6666666666666666,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 74.35606900253333,
+      "p95_ms": 266.90829200379085,
+      "by_category_recall_at_10": {
+        "factual": 0.8536585365853658,
+        "multi_hop": 0.6666666666666666,
+        "procedural": 0.68
+      }
+    },
+    {
+      "config": "structure \u00b7 vector \u00b7 bge-small-en-v1.5",
+      "strategy": "structure",
+      "mode": "vector",
+      "model": "bge-small-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.7907407407407407,
+      "recall_at_10": 0.8685185185185186,
+      "mrr_at_10": 0.7374074074074073,
+      "ndcg_at_10": 0.7444419558335089,
+      "multi_hop_recall_at_10": 0.7569444444444445,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 14.965408998250496,
+      "p95_ms": 21.529206998820882,
+      "by_category_recall_at_10": {
+        "factual": 0.8780487804878049,
+        "multi_hop": 0.7569444444444445,
+        "procedural": 0.96
+      }
+    },
+    {
+      "config": "structure \u00b7 hybrid \u00b7 bge-small-en-v1.5",
+      "strategy": "structure",
+      "mode": "hybrid",
+      "model": "bge-small-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.7851851851851852,
+      "recall_at_10": 0.8407407407407408,
+      "mrr_at_10": 0.7500132275132275,
+      "ndcg_at_10": 0.7425612243184152,
+      "multi_hop_recall_at_10": 0.7361111111111112,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 89.39668200036976,
+      "p95_ms": 297.3217309991014,
+      "by_category_recall_at_10": {
+        "factual": 0.8780487804878049,
+        "multi_hop": 0.7361111111111112,
+        "procedural": 0.88
+      }
+    },
+    {
+      "config": "structure \u00b7 hybrid \u00b7 bge-small-en-v1.5 \u00b7 rerank",
+      "strategy": "structure",
+      "mode": "hybrid",
+      "model": "bge-small-en-v1.5",
+      "rerank": true,
+      "recall_at_5": 0.8462962962962963,
+      "recall_at_10": 0.8462962962962963,
+      "mrr_at_10": 0.8022222222222223,
+      "ndcg_at_10": 0.7820190124357146,
+      "multi_hop_recall_at_10": 0.7152777777777778,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 803.70486999891,
+      "p95_ms": 1317.4527820010553,
+      "by_category_recall_at_10": {
+        "factual": 0.9024390243902439,
+        "multi_hop": 0.7152777777777778,
+        "procedural": 0.88
+      }
+    },
+    {
+      "config": "structure \u00b7 vector \u00b7 bge-base-en-v1.5",
+      "strategy": "structure",
+      "mode": "vector",
+      "model": "bge-base-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.8462962962962963,
+      "recall_at_10": 0.9018518518518519,
+      "mrr_at_10": 0.7645061728395062,
+      "ndcg_at_10": 0.7703929312515562,
+      "multi_hop_recall_at_10": 0.6736111111111112,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 28.643152996664867,
+      "p95_ms": 38.999684002192225,
+      "by_category_recall_at_10": {
+        "factual": 0.975609756097561,
+        "multi_hop": 0.6736111111111112,
+        "procedural": 1.0
+      }
+    },
+    {
+      "config": "structure \u00b7 hybrid \u00b7 bge-base-en-v1.5",
+      "strategy": "structure",
+      "mode": "hybrid",
+      "model": "bge-base-en-v1.5",
+      "rerank": false,
+      "recall_at_5": 0.8185185185185185,
+      "recall_at_10": 0.8722222222222222,
+      "mrr_at_10": 0.7807671957671959,
+      "ndcg_at_10": 0.7787496148499126,
+      "multi_hop_recall_at_10": 0.7291666666666666,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 105.93972000060603,
+      "p95_ms": 296.47218200261705,
+      "by_category_recall_at_10": {
+        "factual": 0.926829268292683,
+        "multi_hop": 0.7291666666666666,
+        "procedural": 0.92
+      }
+    },
+    {
+      "config": "structure \u00b7 hybrid \u00b7 bge-base-en-v1.5 \u00b7 rerank",
+      "strategy": "structure",
+      "mode": "hybrid",
+      "model": "bge-base-en-v1.5",
+      "rerank": true,
+      "recall_at_5": 0.8666666666666667,
+      "recall_at_10": 0.8777777777777778,
+      "mrr_at_10": 0.8472222222222222,
+      "ndcg_at_10": 0.822549900000625,
+      "multi_hop_recall_at_10": 0.7083333333333334,
+      "leaked_chunks": 0,
+      "leaking_items": 0,
+      "p50_ms": 811.0682819969952,
+      "p95_ms": 1285.1031300015165,
+      "by_category_recall_at_10": {
+        "factual": 0.926829268292683,
+        "multi_hop": 0.7083333333333334,
+        "procedural": 0.96
+      }
+    }
+  ]
+}
