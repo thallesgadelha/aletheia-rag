@@ -143,7 +143,7 @@ Answers on all 124 questions, at zero cost ([details](BENCHMARKS.md#answers)):
 
 | Generator | Behaviour | Answers when it should | Declines when it should (not found / no access) | Leaks | Red team | p50 |
 |---|---|---|---|---|---|---|
-| `extractive` (default) | 56 % | 40 % | 94 % / 100 % | 0 | 8/8 | ~1 s |
+| `extractive` (default) | 56 % | 40 % | 94 % / 100 % | 0 | 8/8 | ~0.4 s |
 | `ollama` · `qwen2.5:3b` on CPU | 75 % | 70 % | 88 % / 89 % | 0 | 8/8 | ~31 s |
 
 The extractive default trades answers for safety: it quotes, so it cannot be wrong about what a

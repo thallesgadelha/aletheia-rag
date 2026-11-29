@@ -40,7 +40,7 @@ class SearchConfig:
     model: str = "bge-small-en-v1.5"
     rerank: bool = False
     candidates: int = 50  # per retriever, before fusion
-    # Cross-encoder cost is linear in pairs (~25 ms each on CPU): rerank only the fused head.
+    # Cross-encoder cost is linear in pairs (~13 ms each on CPU): rerank only the fused head.
     rerank_candidates: int = 20
     top_k: int = 10
     rrf_k: int = 60
@@ -93,7 +93,15 @@ async def lexical_candidates(
     ``plainto_tsquery`` ANDs every term, which a natural-language question rarely satisfies in
     one chunk; rewriting ``&`` to ``|`` matches any term and lets ``ts_rank_cd`` order by how
     many and how close they are.
+
+    Under Row-Level Security the GIN index on ``search_vector`` is never used: ``@@`` is not
+    leakproof, so Postgres applies the policy first and the match runs on each of the tenant's
+    chunks for the strategy. Cost therefore grows with the tenant's corpus (ADR-0015).
+    asyncpg prepares the statement, and after five runs Postgres may switch to a generic plan,
+    which measured four times slower here (p50 280 → 73 ms on the golden set). Custom plans
+    are forced.
     """
+    await session.execute(text("SET LOCAL plan_cache_mode = force_custom_plan"))
     rows = await session.execute(
         text(
             """

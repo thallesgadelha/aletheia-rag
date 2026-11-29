@@ -19,3 +19,4 @@ New ADRs are numbered sequentially and never rewritten — a later ADR supersede
 | [0012](0012-local-generation.md) | Three answer generators: extractive (default), local LLM via Ollama, Claude | Accepted (amends 0009) |
 | [0013](0013-answer-evaluation.md) | Deterministic answer metrics and a red-team suite instead of a paid LLM judge | Accepted |
 | [0014](0014-pipeline-versioning.md) | Version the ingestion pipeline; re-process stale documents, keeping identical chunks | Accepted (amends 0007) |
+| [0015](0015-retrieval-latency.md) | Profile first: fix reranker padding and generic plans (2–2.8× faster retrieval), no C++ rewrite | Accepted (amends 0008) |

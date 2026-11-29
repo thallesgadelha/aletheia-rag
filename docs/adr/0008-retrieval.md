@@ -32,8 +32,8 @@ Postgres full-text with **OR semantics**: `plainto_tsquery` ANDs every term, whi
 questions rarely satisfy in one chunk. (The rewrite re-parses stemmed lexemes with the `simple`
 configuration; re-stemming with `english` silently broke matches — caught by a test.)
 Optional cross-encoder reranking re-scores the head of the fused list (`rerank_candidates`,
-default 20): on CPU it costs ~25 ms per pair — reranking all ~100 fused candidates took 2.5 s,
-while hybrid retrieval without it takes ~50 ms.
+default 20). On CPU it cost ~25 ms per pair, ~13 ms after [ADR-0015](0015-retrieval-latency.md).
+Reranking all ~100 fused candidates took 2.5 s, while hybrid retrieval without it takes ~50 ms.
 
 ## Consequences
 
@@ -47,8 +47,8 @@ while hybrid retrieval without it takes ~50 ms.
   - Every dense configuration beats the lexical baseline (Recall@10 0.711–0.756) by 7 to 15
     points.
   - The cross-encoder is what improves *ranking*: on structure chunks with bge-base, MRR@10 goes
-    from 0.781 to 0.847, for ~1 s more at p95. Recall@10 barely moves, because it reorders the
-    head it was given.
+    from 0.781 to 0.847, for ~0.5 s more at p95 (after [ADR-0015](0015-retrieval-latency.md)).
+    Recall@10 barely moves, because it reorders the head it was given.
   - Hybrid is not always better than vector alone on recall (fixed chunks, bge-small: 0.824
     against 0.880). The lexical list adds noise on long fixed windows; RRF mostly helps MRR.
   - bge-base ranks better than bge-small (vector MRR 0.765–0.784 against 0.691–0.737) but finds
