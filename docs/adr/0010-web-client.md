@@ -26,6 +26,16 @@ The UI must make the product's two promises visible in seconds — *every claim 
   dev authentication is on, and 404s otherwise. It is what makes the access-control demo possible:
   ask the same question as Engineering and as Sales.
 
+## Visual language (v0.7.0)
+
+A soft grey canvas with white surfaces floating on it, large radii and diffuse shadows; a floating
+glass pill navbar with a gliding active-tab highlight; capsule inputs; a morphing gradient orb as
+the "AI is working" mark; slow aurora light in the background; light, dark and system themes
+(chosen before first paint, so no flash). Inspired by the component showcase at
+[rewampui.com](https://www.rewampui.com/components) — the look, not the code: every component here
+is written for this app with Tailwind, icons from `lucide-react`, Inter served locally (no font
+CDN). Motion respects `prefers-reduced-motion`.
+
 ## Consequences
 
 - The UI is a thin client: grounding, refusal and access control live in the API and are tested

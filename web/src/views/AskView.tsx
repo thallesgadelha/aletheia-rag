@@ -1,9 +1,11 @@
-import { useReducer, useRef, useState, type FormEvent } from "react";
+import { ShieldCheck } from "lucide-react";
+import { useReducer, useRef, useState } from "react";
 import { api, ApiError, type AnswerCitation, type Source } from "../api/client";
 import { readSSE } from "../api/sse";
 import { AnswerCard } from "../components/AnswerCard";
+import { QueryCapsule } from "../components/QueryCapsule";
 import { SourcesPanel } from "../components/SourcesPanel";
-import { Button, Card } from "../components/ui";
+import { cx } from "../components/ui";
 import { answerReducer, initialAnswer, type AnswerDone } from "../lib/answer";
 import { useIdentity } from "../state/identity";
 
@@ -22,6 +24,7 @@ export function AskView() {
   const [activeSource, setActiveSource] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
   const busy = state.phase === "retrieving" || state.phase === "streaming";
+  const idle = state.phase === "idle";
 
   async function ask(text: string) {
     if (!persona || !text.trim()) return;
@@ -64,31 +67,46 @@ export function AskView() {
     }
   }
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    void ask(question);
-  }
+  const firstName = persona?.user.display_name.replace(/\s*\(.*\)/, "") ?? "";
 
   return (
-    <div className="flex flex-col gap-5">
-      <Card className="p-4">
-        <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
-          <label className="sr-only" htmlFor="question">
-            Question
-          </label>
-          <input
-            id="question"
+    <div className="flex flex-col gap-6">
+      <div className={cx("mx-auto flex w-full max-w-3xl flex-col items-center text-center transition-all", idle ? "pt-10 sm:pt-16" : "pt-0")}>
+        {idle && (
+          <>
+            <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/80 py-1 pr-3 pl-1 text-xs font-medium text-zinc-600 shadow-sm ring-1 ring-black/[0.04] backdrop-blur dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-white/10">
+              <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white dark:bg-white dark:text-zinc-900">
+                RAG
+              </span>
+              Every claim with its source
+            </span>
+            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+              <span className="text-gradient">Truth, grounded</span>
+              <br />
+              in your knowledge.
+            </h1>
+            <p className="mt-4 max-w-xl text-[15px] text-pretty text-zinc-500 dark:text-zinc-400">
+              Ask anything about the company handbook. Answers come only from documents{" "}
+              {firstName ? <strong className="font-medium text-zinc-700 dark:text-zinc-200">{firstName}</strong> : "you"}{" "}
+              is allowed to read — switch persona to see the difference.
+            </p>
+          </>
+        )}
+
+        <div className={cx("w-full", idle ? "mt-8" : "mt-0")}>
+          <QueryCapsule
+            label="Question"
             value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder={persona ? `Ask as ${persona.user.display_name}…` : "Pick a persona first"}
-            className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[15px] dark:border-slate-700 dark:bg-slate-950"
+            onChange={setQuestion}
+            onSubmit={() => void ask(question)}
+            placeholder={persona ? `Ask as ${firstName}…` : "Pick a persona first"}
+            busy={busy}
+            disabled={!persona}
             autoFocus
           />
-          <Button type="submit" disabled={!persona || busy || question.trim().length < 3}>
-            {busy ? "Asking…" : "Ask"}
-          </Button>
-        </form>
-        <div className="mt-3 flex flex-wrap gap-2">
+        </div>
+
+        <div className={cx("flex flex-wrap justify-center gap-2", idle ? "mt-5" : "mt-3")}>
           {EXAMPLES.map((example) => (
             <button
               key={example}
@@ -98,23 +116,32 @@ export function AskView() {
                 setQuestion(example);
                 void ask(example);
               }}
-              className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 transition hover:border-brand-400 hover:text-slate-900 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:text-white"
+              className="rounded-full bg-white/70 px-3.5 py-1.5 text-xs text-zinc-600 ring-1 ring-black/[0.05] backdrop-blur transition hover:-translate-y-px hover:bg-white hover:text-zinc-900 hover:shadow-sm disabled:opacity-50 dark:bg-zinc-900/60 dark:text-zinc-300 dark:ring-white/10 dark:hover:bg-zinc-800 dark:hover:text-white"
             >
               {example}
             </button>
           ))}
         </div>
-      </Card>
 
-      {state.phase !== "idle" && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        {idle && (
+          <p className="mt-10 inline-flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500">
+            <ShieldCheck className="size-3.5" aria-hidden />
+            Access control is enforced in the database — restricted content never reaches the model.
+          </p>
+        )}
+      </div>
+
+      {!idle && (
+        <div className="grid animate-rise grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <AnswerCard state={state} activeSource={activeSource} onSelectSource={setActiveSource} />
-          <SourcesPanel
-            sources={state.sources}
+          <div className="lg:sticky lg:top-24">
+            <SourcesPanel
+              sources={state.sources}
             citations={state.done?.status === "answered" || !state.done ? state.citations : []}
-            activeSource={activeSource}
-            onSelectSource={setActiveSource}
-          />
+              activeSource={activeSource}
+              onSelectSource={setActiveSource}
+            />
+          </div>
         </div>
       )}
     </div>

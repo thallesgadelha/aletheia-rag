@@ -1,28 +1,122 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Dark mode follows the `dark` class on <html> (set before first paint, see index.html). */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --color-brand-50: #fffbeb;
-  --color-brand-100: #fef3c7;
-  --color-brand-300: #fcd34d;
-  --color-brand-400: #fbbf24;
-  --color-brand-500: #f59e0b;
-  --color-brand-700: #b45309;
-  --color-brand-900: #78350f;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+
+  /* Canvas and surfaces: a soft grey stage with white objects floating on it. */
+  --color-canvas: #ececee;
+  --color-canvas-dark: #0b0b0e;
+  --color-surface: #ffffff;
+  --color-surface-dark: #16161a;
+  --color-line: #e4e4e8;
+  --color-line-dark: #26262c;
+
+  /* Accent: the light Aletheia brings — warm gold for evidence, violet/indigo for the AI. */
+  --color-lumen-100: #fef3c7;
+  --color-lumen-300: #fcd34d;
+  --color-lumen-400: #fbbf24;
+  --color-lumen-500: #f59e0b;
+  --color-lumen-900: #78350f;
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -6px rgb(0 0 0 / 0.08),
+    0 24px 48px -12px rgb(0 0 0 / 0.06);
+  --shadow-float-dark: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+
+  --animate-aurora: aurora 22s ease-in-out infinite alternate;
+  --animate-morph: morph 6s ease-in-out infinite;
+  --animate-spin-slow: spin 7s linear infinite;
+  --animate-shimmer: shimmer 2.6s ease-in-out infinite;
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes aurora {
+    0% {
+      transform: translate3d(-6%, -4%, 0) scale(1) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(5%, 3%, 0) scale(1.12) rotate(14deg);
+    }
+    100% {
+      transform: translate3d(-2%, 6%, 0) scale(0.96) rotate(-8deg);
+    }
+  }
+  @keyframes morph {
+    0%,
+    100% {
+      border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+    }
+    33% {
+      border-radius: 63% 37% 35% 65% / 55% 62% 38% 45%;
+    }
+    66% {
+      border-radius: 37% 63% 52% 48% / 62% 36% 64% 38%;
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-120%) skewX(-20deg);
+    }
+    60%,
+    100% {
+      transform: translateX(220%) skewX(-20deg);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 @layer base {
   html {
-    color-scheme: light dark;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
-    @apply min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply min-h-screen bg-canvas font-sans text-zinc-900 antialiased dark:bg-canvas-dark dark:text-zinc-100;
+    font-feature-settings: "cv11", "ss01";
   }
   mark {
-    @apply rounded-sm bg-brand-100 px-0.5 text-inherit dark:bg-brand-900/60;
+    @apply rounded-[3px] bg-lumen-100 px-0.5 text-inherit ring-1 ring-lumen-300/70 dark:bg-lumen-900/50 dark:ring-lumen-500/40;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-500;
+    @apply outline-2 outline-offset-2 outline-violet-500;
+  }
+  ::selection {
+    @apply bg-violet-200 dark:bg-violet-500/40;
+  }
+}
+
+@layer utilities {
+  .surface {
+    @apply rounded-3xl bg-surface shadow-float dark:bg-surface-dark dark:shadow-float-dark dark:ring-1 dark:ring-line-dark;
+  }
+  .glass {
+    @apply bg-white/75 shadow-float ring-1 ring-black/[0.04] backdrop-blur-xl dark:bg-zinc-900/70 dark:shadow-float-dark dark:ring-white/[0.06];
+  }
+  .text-gradient {
+    @apply bg-gradient-to-r from-zinc-900 via-violet-700 to-lumen-500 bg-clip-text text-transparent dark:from-white dark:via-violet-300 dark:to-lumen-300;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

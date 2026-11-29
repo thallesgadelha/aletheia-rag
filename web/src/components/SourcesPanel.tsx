@@ -1,7 +1,8 @@
+import { FileText } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { AnswerCitation, Source } from "../api/client";
 import { highlightSpans, sourceNumbers } from "../lib/answer";
-import { Badge, Card, cx } from "./ui";
+import { Badge, SectionLabel, Surface, cx } from "./ui";
 
 function SourceCard({
   source,
@@ -33,34 +34,37 @@ function SourceCard({
     <article
       ref={ref}
       className={cx(
-        "rounded-lg border p-3 transition",
+        "rounded-2xl transition-all",
         active
-          ? "border-brand-400 bg-brand-50 dark:border-brand-500 dark:bg-brand-900/20"
-          : "border-slate-200 dark:border-slate-800",
-        !cited && "opacity-70",
+          ? "bg-white shadow-float ring-1 ring-lumen-300 dark:bg-zinc-900 dark:ring-lumen-500/40"
+          : "bg-zinc-50 ring-1 ring-transparent hover:bg-white hover:ring-line dark:bg-zinc-900/40 dark:hover:bg-zinc-900 dark:hover:ring-line-dark",
+        !cited && !active && "opacity-75",
       )}
     >
-      <button type="button" onClick={onSelect} className="flex w-full items-start gap-2 text-left">
+      <button type="button" onClick={onSelect} className="flex w-full items-start gap-3 p-3 text-left">
         <span
           className={cx(
-            "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded text-[11px] font-semibold",
-            cited ? "bg-slate-900 text-white dark:bg-brand-400 dark:text-slate-950" : "bg-slate-100 text-slate-400 dark:bg-slate-800",
+            "mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-xl text-[11px] font-semibold",
+            cited
+              ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
+              : "bg-zinc-200/70 text-zinc-400 dark:bg-zinc-800",
           )}
         >
-          {number ?? "·"}
+          {number ?? <FileText className="size-3.5" aria-hidden />}
         </span>
         <span className="min-w-0">
-          <span className="block truncate font-medium">{source.title}</span>
+          <span className="block truncate text-sm font-medium">{source.title}</span>
           {source.section && (
-            <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{source.section}</span>
+            <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{source.section}</span>
           )}
-          <span className="block truncate font-mono text-[11px] text-slate-400">{source.external_id}</span>
+          <span className="mt-0.5 block truncate font-mono text-[10px] text-zinc-400">{source.external_id}</span>
         </span>
       </button>
       {active && (
         <p
           ref={textRef}
-          className="relative mt-3 max-h-72 overflow-y-auto border-t [overflow-wrap:anywhere] border-slate-200 pt-3 text-sm leading-6 whitespace-pre-wrap text-slate-700 dark:border-slate-800 dark:text-slate-300">
+          className="relative mx-3 mb-3 max-h-72 overflow-y-auto rounded-xl bg-zinc-50 p-3 text-[13px] leading-6 whitespace-pre-wrap text-zinc-600 [overflow-wrap:anywhere] dark:bg-zinc-950/60 dark:text-zinc-300"
+        >
           {highlightSpans(source, citations).map((part, i) =>
             part.cited ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>,
           )}
@@ -88,13 +92,15 @@ export function SourcesPanel({
   );
 
   return (
-    <Card className="p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">Sources</h2>
-        <Badge>{sources.length} retrieved · {numbers.size} cited</Badge>
+    <Surface className="p-4 sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <SectionLabel>Sources</SectionLabel>
+        <Badge>
+          {sources.length} retrieved · {numbers.size} cited
+        </Badge>
       </div>
       {sources.length === 0 ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="rounded-2xl bg-zinc-50 p-4 text-sm text-zinc-500 dark:bg-zinc-900/40 dark:text-zinc-400">
           Evidence appears here — only from documents you are allowed to read.
         </p>
       ) : (
@@ -111,6 +117,6 @@ export function SourcesPanel({
           ))}
         </div>
       )}
-    </Card>
+    </Surface>
   );
 }
